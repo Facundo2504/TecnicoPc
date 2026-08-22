@@ -1,0 +1,85 @@
+
+Nombre de host:                             DESKTOP-39VFKJ8
+Nombre del sistema operativo:               Microsoft Windows 10 Home
+Versión del sistema operativo:             10.0.19045 N/D Compilación 19045
+Fabricante del sistema operativo:           Microsoft Corporation
+Configuración del sistema operativo:       Estación de trabajo independiente
+Tipo de compilación del sistema operativo: Multiprocessor Free
+Propiedad de:                               facu_sola014@outlook.es
+Organización registrada:                   
+Id. del producto:                           00326-30000-00001-AA915
+Fecha de instalación original:             6/3/2024, 16:43:21
+Tiempo de arranque del sistema:             25/6/2026, 20:42:04
+Fabricante del sistema:                     ASUS
+Modelo el sistema:                          System Product Name
+Tipo de sistema:                            x64-based PC
+Procesador(es):                             1 Procesadores instalados.
+                                            [01]: Intel64 Family 6 Model 167 Stepping 1 GenuineIntel ~2592 Mhz
+Versión del BIOS:                          American Megatrends Inc. 0210, 22/4/2021
+Directorio de Windows:                      C:\Windows
+Directorio de sistema:                      C:\Windows\system32
+Dispositivo de arranque:                    \Device\HarddiskVolume2
+Configuración regional del sistema:        es-mx;Español (México)
+Idioma de entrada:                          es-mx;Español (México)
+Zona horaria:                               (UTC-03:00) Ciudad de Buenos Aires
+Cantidad total de memoria física:          16.162 MB
+Memoria física disponible:                 10.382 MB
+Memoria virtual: tamaño máximo:           18.594 MB
+Memoria virtual: disponible:                11.917 MB
+Memoria virtual: en uso:                    6.677 MB
+Ubicación(es) de archivo de paginación:   C:\pagefile.sys
+Dominio:                                    WORKGROUP
+Servidor de inicio de sesión:              \\DESKTOP-39VFKJ8
+Revisión(es):                              37 revisión(es) instaladas.
+                                            [01]: KB5066130
+                                            [02]: KB5034468
+                                            [03]: KB5011048
+                                            [04]: KB5015684
+                                            [05]: KB5020683
+                                            [06]: KB5033052
+                                            [07]: KB5072653
+                                            [08]: KB5071959
+                                            [09]: KB5014032
+                                            [10]: KB5025315
+                                            [11]: KB5034224
+                                            [12]: KB5035225
+                                            [13]: KB5036447
+                                            [14]: KB5037018
+                                            [15]: KB5037240
+                                            [16]: KB5037995
+                                            [17]: KB5039336
+                                            [18]: KB5040565
+                                            [19]: KB5041579
+                                            [20]: KB5041581
+                                            [21]: KB5043935
+                                            [22]: KB5043130
+                                            [23]: KB5046823
+                                            [24]: KB5050388
+                                            [25]: KB5050111
+                                            [26]: KB5052916
+                                            [27]: KB5054682
+                                            [28]: KB5055663
+                                            [29]: KB5058526
+                                            [30]: KB5059504
+                                            [31]: KB5061902
+                                            [32]: KB5063706
+                                            [33]: KB5063261
+                                            [34]: KB5063979
+                                            [35]: KB5066411
+                                            [36]: KB5066790
+                                            [37]: KB5071982
+Tarjeta(s) de red:                          2 Tarjetas de interfaz de red instaladas.
+                                            [01]: Intel(R) Ethernet Connection (11) I219-V
+                                                  Nombre de conexión: Ethernet
+                                                  DHCP habilitado:    Sí
+                                                  Servidor DHCP:      192.168.1.1
+                                                  Direcciones IP
+                                                  [01]: 192.168.1.18
+                                                  [02]: fe80::8b5e:cef6:9395:eae5
+                                            [02]: Bluetooth Device (Personal Area Network)
+                                                  Nombre de conexión: Conexión de red Bluetooth
+                                                  Estado:             Medios desconectados
+Requisitos Hyper-V:                         Extensiones de modo de monitor de VM: Sí
+                                            Se habilitó la virtualización en el firmware: Sí
+                                            Traducción de direcciones de segundo nivel: Sí
+                                            La prevención de ejecución de datos está disponible: Sí

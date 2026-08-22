@@ -1,0 +1,8 @@
+
+Deployment Image Servicing and Management tool
+Version: 10.0.19041.3636
+
+Image Version: 10.0.19045.6466
+
+No component store corruption detected.
+The operation completed successfully.

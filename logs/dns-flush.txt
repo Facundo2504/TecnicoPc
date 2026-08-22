@@ -1,0 +1,4 @@
+
+Configuración IP de Windows
+
+Se vació correctamente la caché de resolución de DNS.
