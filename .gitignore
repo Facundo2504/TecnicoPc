@@ -1,0 +1,31 @@
+# Diagnósticos generados: conservar sólo el marcador del directorio.
+/logs/*
+!/logs/.gitkeep
+
+# Capturas, trazas y volcados de Windows.
+*.evtx
+*.etl
+*.dmp
+*.dump
+*.mdmp
+*.cab
+
+# Logs y transcripciones locales.
+*.log
+PowerShell_transcript.*.txt
+
+# Temporales y copias de trabajo.
+*.tmp
+*.temp
+*.bak
+*.old
+*~
+~$*
+
+# Metadatos del sistema y editores.
+Thumbs.db
+Desktop.ini
+.DS_Store
+.idea/
+.vscode/
+*.code-workspace

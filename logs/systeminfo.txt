@@ -9,7 +9,7 @@ Propiedad de:                               facu_sola014@outlook.es
 Organización registrada:                   
 Id. del producto:                           00326-30000-00001-AA915
 Fecha de instalación original:             6/3/2024, 16:43:21
-Tiempo de arranque del sistema:             25/6/2026, 20:42:04
+Tiempo de arranque del sistema:             17/7/2026, 06:42:57
 Fabricante del sistema:                     ASUS
 Modelo el sistema:                          System Product Name
 Tipo de sistema:                            x64-based PC
@@ -18,15 +18,15 @@ Procesador(es):                             1 Procesadores instalados.
 Versión del BIOS:                          American Megatrends Inc. 0210, 22/4/2021
 Directorio de Windows:                      C:\Windows
 Directorio de sistema:                      C:\Windows\system32
-Dispositivo de arranque:                    \Device\HarddiskVolume2
+Dispositivo de arranque:                    \Device\HarddiskVolume3
 Configuración regional del sistema:        es-mx;Español (México)
 Idioma de entrada:                          es-mx;Español (México)
 Zona horaria:                               (UTC-03:00) Ciudad de Buenos Aires
 Cantidad total de memoria física:          16.162 MB
-Memoria física disponible:                 10.382 MB
-Memoria virtual: tamaño máximo:           18.594 MB
-Memoria virtual: disponible:                11.917 MB
-Memoria virtual: en uso:                    6.677 MB
+Memoria física disponible:                 8.744 MB
+Memoria virtual: tamaño máximo:           23.486 MB
+Memoria virtual: disponible:                15.219 MB
+Memoria virtual: en uso:                    8.267 MB
 Ubicación(es) de archivo de paginación:   C:\pagefile.sys
 Dominio:                                    WORKGROUP
 Servidor de inicio de sesión:              \\DESKTOP-39VFKJ8
@@ -68,15 +68,20 @@ Revisión(es):                              37 revisión(es) instaladas.
                                             [35]: KB5066411
                                             [36]: KB5066790
                                             [37]: KB5071982
-Tarjeta(s) de red:                          2 Tarjetas de interfaz de red instaladas.
-                                            [01]: Intel(R) Ethernet Connection (11) I219-V
+Tarjeta(s) de red:                          4 Tarjetas de interfaz de red instaladas.
+                                            [01]: TP-Link Wireless USB Adapter
+                                                  Nombre de conexión: Wi-Fi
+                                                  Estado:             Medios desconectados
+                                            [02]: Intel(R) Ethernet Connection (11) I219-V
                                                   Nombre de conexión: Ethernet
-                                                  DHCP habilitado:    Sí
-                                                  Servidor DHCP:      192.168.1.1
+                                                  Estado:             Medios desconectados
+                                            [03]: VirtualBox Host-Only Ethernet Adapter
+                                                  Nombre de conexión: Ethernet 2
+                                                  DHCP habilitado:    No
                                                   Direcciones IP
-                                                  [01]: 192.168.1.18
-                                                  [02]: fe80::8b5e:cef6:9395:eae5
-                                            [02]: Bluetooth Device (Personal Area Network)
+                                                  [01]: 169.254.116.240
+                                                  [02]: fe80::d97e:b75e:6b70:971f
+                                            [04]: Bluetooth Device (Personal Area Network)
                                                   Nombre de conexión: Conexión de red Bluetooth
                                                   Estado:             Medios desconectados
 Requisitos Hyper-V:                         Extensiones de modo de monitor de VM: Sí

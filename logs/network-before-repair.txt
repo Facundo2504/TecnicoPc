@@ -6,7 +6,15 @@ Configuración IP de Windows
    Tipo de nodo. . . . . . . . . . : híbrido
    Enrutamiento IP habilitado. . . : no
    Proxy WINS habilitado . . . . . : no
-   Lista de búsqueda de sufijos DNS: Home
+
+Adaptador de Ethernet Ethernet:
+
+   Estado de los medios. . . . . . . . . . . : medios desconectados
+   Sufijo DNS específico para la conexión. . : 
+   Descripción . . . . . . . . . . . . . . . : Intel(R) Ethernet Connection (11) I219-V
+   Dirección física. . . . . . . . . . . . . : 7C-10-C9-8C-97-A6
+   DHCP habilitado . . . . . . . . . . . . . : sí
+   Configuración automática habilitada . . . : sí
 
 Adaptador de Ethernet Ethernet 2:
 
@@ -16,8 +24,8 @@ Adaptador de Ethernet Ethernet 2:
    DHCP habilitado . . . . . . . . . . . . . : no
    Configuración automática habilitada . . . : sí
    Vínculo: dirección IPv6 local. . . : fe80::d97e:b75e:6b70:971f%2(Preferido) 
-   Dirección IPv4. . . . . . . . . . . . . . : 192.168.56.1(Preferido) 
-   Máscara de subred . . . . . . . . . . . . : 255.255.255.0
+   Dirección IPv4 de configuración automática: 169.254.116.240(Preferido) 
+   Máscara de subred . . . . . . . . . . . . : 255.255.0.0
    Puerta de enlace predeterminada . . . . . : 
    IAID DHCPv6 . . . . . . . . . . . . . . . : 487194663
    DUID de cliente DHCPv6. . . . . . . . . . : 00-01-00-01-2D-7A-81-1A-34-60-F9-19-F7-9B
@@ -25,15 +33,6 @@ Adaptador de Ethernet Ethernet 2:
                                        fec0:0:0:ffff::2%1
                                        fec0:0:0:ffff::3%1
    NetBIOS sobre TCP/IP. . . . . . . . . . . : habilitado
-
-Adaptador de LAN inalámbrica Wi-Fi:
-
-   Estado de los medios. . . . . . . . . . . : medios desconectados
-   Sufijo DNS específico para la conexión. . : 
-   Descripción . . . . . . . . . . . . . . . : TP-Link Wireless USB Adapter
-   Dirección física. . . . . . . . . . . . . : 34-60-F9-19-F7-9B
-   DHCP habilitado . . . . . . . . . . . . . : sí
-   Configuración automática habilitada . . . : sí
 
 Adaptador de LAN inalámbrica Conexión de área local* 1:
 
@@ -53,25 +52,14 @@ Adaptador de LAN inalámbrica Conexión de área local* 2:
    DHCP habilitado . . . . . . . . . . . . . : sí
    Configuración automática habilitada . . . : sí
 
-Adaptador de Ethernet Ethernet:
+Adaptador de LAN inalámbrica Wi-Fi:
 
-   Sufijo DNS específico para la conexión. . : Home
-   Descripción . . . . . . . . . . . . . . . : Intel(R) Ethernet Connection (11) I219-V
-   Dirección física. . . . . . . . . . . . . : 7C-10-C9-8C-97-A6
+   Estado de los medios. . . . . . . . . . . : medios desconectados
+   Sufijo DNS específico para la conexión. . : 
+   Descripción . . . . . . . . . . . . . . . : TP-Link Wireless USB Adapter
+   Dirección física. . . . . . . . . . . . . : 34-60-F9-19-F7-9B
    DHCP habilitado . . . . . . . . . . . . . : sí
    Configuración automática habilitada . . . : sí
-   Vínculo: dirección IPv6 local. . . : fe80::8b5e:cef6:9395:eae5%10(Preferido) 
-   Dirección IPv4. . . . . . . . . . . . . . : 192.168.1.14(Preferido) 
-   Máscara de subred . . . . . . . . . . . . : 255.255.255.0
-   Concesión obtenida. . . . . . . . . . . . : miércoles, 8 de julio de 2026 09:43:25
-   La concesión expira . . . . . . . . . . . : jueves, 9 de julio de 2026 18:59:01
-   Puerta de enlace predeterminada . . . . . : 192.168.1.1
-   Servidor DHCP . . . . . . . . . . . . . . : 192.168.1.1
-   IAID DHCPv6 . . . . . . . . . . . . . . . : 343675081
-   DUID de cliente DHCPv6. . . . . . . . . . : 00-01-00-01-2D-7A-81-1A-34-60-F9-19-F7-9B
-   Servidores DNS. . . . . . . . . . . . . . : 8.8.8.8
-                                       4.2.2.1
-   NetBIOS sobre TCP/IP. . . . . . . . . . . : habilitado
 
 Adaptador de Ethernet Conexión de red Bluetooth:
 
