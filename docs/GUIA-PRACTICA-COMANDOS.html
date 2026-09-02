@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>TecnicoPc - Guía Práctica de Decisión y Uso de Comandos</title>
+  <style>
+    @page {
+      size: A4;
+      margin: 1.6cm 1.4cm 1.8cm 1.4cm;
+      @bottom-right {
+        content: counter(page);
+      }
+    }
+    
+    * {
+      box-sizing: border-box;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #1e293b;
+      line-height: 1.45;
+      font-size: 10.5pt;
+      margin: 0;
+      padding: 0;
+    }
+
+    .header-cover {
+      border-bottom: 3px solid #0284c7;
+      padding-bottom: 12px;
+      margin-bottom: 20px;
+    }
+
+    .title {
+      font-size: 22pt;
+      font-weight: 800;
+      color: #0f172a;
+      margin: 0 0 6px 0;
+      letter-spacing: -0.5px;
+    }
+
+    .subtitle {
+      font-size: 12pt;
+      font-weight: 500;
+      color: #0284c7;
+      margin: 0 0 8px 0;
+    }
+
+    .meta-bar {
+      font-size: 8.5pt;
+      color: #64748b;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 6px;
+    }
+
+    h2 {
+      font-size: 13.5pt;
+      font-weight: 700;
+      color: #0f172a;
+      border-left: 4px solid #0284c7;
+      padding-left: 8px;
+      margin: 22px 0 10px 0;
+      page-break-after: avoid;
+    }
+
+    h3 {
+      font-size: 11pt;
+      font-weight: 600;
+      color: #1e293b;
+      margin: 14px 0 6px 0;
+      page-break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 8px 0;
+    }
+
+    .scenario-card {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+      page-break-inside: avoid;
+    }
+
+    .scenario-title {
+      font-weight: 700;
+      font-size: 10.5pt;
+      color: #0f172a;
+      display: flex;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .scenario-badge {
+      display: inline-block;
+      font-size: 7.5pt;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 2px 6px;
+      border-radius: 4px;
+      margin-right: 8px;
+    }
+
+    .badge-diag { background-color: #e0f2fe; color: #0369a1; }
+    .badge-repair { background-color: #fef3c7; color: #b45309; }
+    .badge-data { background-color: #dcfce7; color: #15803d; }
+    .badge-node { background-color: #f3e8ff; color: #7e22ce; }
+
+    .step-list {
+      margin: 0;
+      padding-left: 18px;
+    }
+
+    .step-list li {
+      margin-bottom: 4px;
+    }
+
+    code {
+      font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+      font-size: 9pt;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 4px;
+      border-radius: 3px;
+      border: 1px solid #cbd5e1;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 8.5pt;
+      margin: 10px 0 16px 0;
+      page-break-inside: auto;
+    }
+
+    tr {
+      page-break-inside: avoid;
+      page-break-after: auto;
+    }
+
+    th {
+      background-color: #0f172a;
+      color: #ffffff;
+      font-weight: 600;
+      text-align: left;
+      padding: 6px 8px;
+      border: 1px solid #0f172a;
+    }
+
+    td {
+      padding: 5px 8px;
+      border: 1px solid #e2e8f0;
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) {
+      background-color: #f8fafc;
+    }
+
+    .text-center { text-align: center; }
+    .text-bold { font-weight: 600; }
+    
+    .alert-box {
+      background-color: #fffbeb;
+      border-left: 4px solid #f59e0b;
+      padding: 8px 12px;
+      font-size: 9pt;
+      margin: 12px 0;
+      border-radius: 0 4px 4px 0;
+      page-break-inside: avoid;
+    }
+
+    .alert-box strong {
+      color: #b45309;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+
+    .footer-note {
+      font-size: 8pt;
+      color: #94a3b8;
+      text-align: center;
+      margin-top: 20px;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- PORTADA / ENCABEZADO -->
+  <div class="header-cover">
+    <div class="title">TecnicoPc — Manual Técnico y Guía Operativa</div>
+    <div class="subtitle">Árbol de Decisión y Catálogo Práctico de Comandos para Diagnóstico, Reparación y Ciencia de Datos</div>
+    <div class="meta-bar">
+      <span><strong>Versión:</strong> 2.0 Professional Edition</span>
+      <span><strong>Compatibilidad:</strong> Windows 10/11 &bull; PowerShell 5.1 &bull; Python 3.10+ &bull; Node.js 18+</span>
+      <span><strong>Estándar:</strong> Diagnóstico Previo &bull; Mínima Intervención</span>
+    </div>
+  </div>
+
+  <!-- SECCIÓN 1: ÁRBOL DE DECISIÓN POR SÍNTOMA -->
+  <h2>1. Árbol de Decisión Rápido por Síntoma o Incidencia</h2>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-diag">Lentitud / Inestabilidad</span>
+      Equipo Lento, Congelamiento o Fallas Intermitentes
+    </div>
+    <ol class="step-list">
+      <li><code>Scripts\01-system-info.bat</code> &rarr; Reúne inventario de hardware, SO y configuración.</li>
+      <li><code>Scripts\02-health-report.bat</code> &rarr; Chequea espacio libre, servicios críticos y reinicios pendientes.</li>
+      <li><code>Scripts\03-disk-check-readonly.bat</code> &rarr; Comprobación de disco de solo lectura (sin estrés).</li>
+      <li><code>Scripts\12-startup-diagnostics.bat</code> &rarr; Identifica procesos pesados y software de inicio.</li>
+      <li><code>Scripts\10-defender-scan.bat</code> &rarr; Escaneo completo de seguridad si se sospecha malware.</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-repair">Red & Conectividad</span>
+      Sin Internet, Cortes, Lentitud de Navegación o Falla DNS
+    </div>
+    <ol class="step-list">
+      <li><strong>Diagnóstico sin riesgo</strong>: <code>Scripts\08-network-repair.bat -DiagnoseOnly</code> (evalúa enlace, DHCP, IP, gateway, DNS, salida HTTPS y resolución sin tocar la red).</li>
+      <li><strong>Aislar interfaz</strong>: <code>Scripts\08-network-repair.bat -DiagnoseOnly -InterfaceAlias "Wi-Fi"</code>.</li>
+      <li><strong>Reparación conservadora</strong>: <code>Scripts\08-network-repair.bat -Repair</code> (solo aplica la remediación dirigida a la capa identificada en la evidencia).</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-repair">Integridad del SO</span>
+      Errores de DLLs, Componentes Dañados o Fallas tras Corte Eléctrico
+    </div>
+    <ol class="step-list">
+      <li><strong>Verificación previa</strong>: <code>Scripts\04-sfc-verify.bat</code> y <code>Scripts\05-dism-scan.bat</code>.</li>
+      <li><strong>Reparación DISM</strong>: Si el outcome es <code>Repairable</code> &rarr; <code>Scripts\07-dism-restorehealth.bat</code>.</li>
+      <li><strong>Reparación SFC</strong>: Si Verify post-DISM sigue <code>Repairable</code> &rarr; <code>Scripts\06-sfc-repair.bat</code>.</li>
+      <li><strong>Flujo integral seguro</strong>: <code>Scripts\99-full-safe-repair.bat</code> (valida disco antes de escribir y repara solo con evidencia). Reiniciar si retorna <code>3010</code>.</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-repair">Windows Update</span>
+      Actualizaciones Trabadas, Descargas Fallidas o Errores de Instalación
+    </div>
+    <ol class="step-list">
+      <li><code>Scripts\01-system-info.bat</code> y <code>Scripts\13-eventlog-export.bat</code> &rarr; Registrar logs nativos.</li>
+      <li><code>Scripts\09-windows-update-repair.bat</code> &rarr; Mantenimiento transaccional con mutex, reseteo de servicios (<code>wuauserv</code>, <code>bits</code>, <code>cryptsvc</code>), limpieza de <code>SoftwareDistribution</code> y backup para rollback.</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-data">Ciencia de Datos</span>
+      Actualización y Mantenimiento Seguro de Paquetes Python
+    </div>
+    <ol class="step-list">
+      <li><strong>Comprobación rápida</strong>: <code>scripts python y node.js\1_actualizar_paquetes.bat --check</code>.</li>
+      <li><strong>Simulación (Dry-Run)</strong>: <code>scripts python y node.js\1_actualizar_paquetes.bat --dry-run</code>.</li>
+      <li><strong>Auditoría de seguridad CVE</strong>: <code>scripts python y node.js\1_actualizar_paquetes.bat --audit</code>.</li>
+      <li><strong>Actualización atómica segura</strong>: Doble clic en <code>1_actualizar_paquetes.bat</code> (utiliza aceleración <code>uv</code> con fallback a <code>pip</code> resolviendo todo el grafo sin romper dependencias).</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-data">Instalación DS / ML</span>
+      Aprovisionar Entorno de Ciencia, Ingeniería de Datos o Deep Learning
+    </div>
+    <ol class="step-list">
+      <li>Doble clic en <code>scripts python y node.js\2_instalar_ciencia_datos.bat</code>.</li>
+      <li>Seleccionar perfil: <code>core-ds</code> (1), <code>data-engineering</code> (2), <code>ml-statistical</code> (3), <code>deep-learning-cpu/cuda</code> (4/5), <code>full-stack</code> (8).</li>
+      <li>Aceptar la creación automática de <code>./.venv</code> para registrar el kernel en JupyterLab sin alterar el Python global del sistema.</li>
+    </ol>
+  </div>
+
+  <div class="scenario-card">
+    <div class="scenario-title">
+      <span class="scenario-badge badge-node">Node.js & V8</span>
+      Verificación, Actualización y Optimización de Entorno JavaScript
+    </div>
+    <ol class="step-list">
+      <li>Doble clic en <code>scripts python y node.js\3_actualizar_nodejs.bat</code> &rarr; Comprueba contra nodejs.org, auto-actualiza vía Winget, habilita Corepack y verifica caché.</li>
+      <li><code>scripts python y node.js\4_diagnostico_entorno.bat</code> &rarr; Diagnostica heap V8 y optimiza hilos SIMD/BLAS.</li>
+      <li><code>scripts python y node.js\5_benchmark_rendimiento.bat</code> &rarr; Mide throughput real de Polars, DuckDB y Node.js.</li>
+    </ol>
+  </div>
+
+  <div class="page-break"></div>
+
+  <!-- SECCIÓN 2: MATRIZ OPERATIVA DE SCRIPTS WINDOWS -->
+  <h2>2. Matriz Operativa Completa de Scripts de Soporte (`Scripts/`)</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 25%;">Script</th>
+        <th style="width: 35%;">Función Principal</th>
+        <th style="width: 20%;">Cuándo Usar</th>
+        <th style="width: 10%;" class="text-center">UAC</th>
+        <th style="width: 10%;" class="text-center">Riesgo</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><code>01-system-info.bat</code></td>
+        <td>Inventario completo de SO, hardware, BIOS, memoria y red.</td>
+        <td>Al inicio de toda sesión de diagnóstico.</td>
+        <td class="text-center">No</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>02-health-report.bat</code></td>
+        <td>Salud general, reinicios pendientes, servicios y eventos.</td>
+        <td>Evaluación rápida inicial del sistema.</td>
+        <td class="text-center">No</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>03-disk-check-readonly.bat</code></td>
+        <td>Comprobación de filesystem en modo de solo lectura.</td>
+        <td>Sospecha de fallas lógicas de disco.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>04-sfc-verify.bat</code></td>
+        <td>Verificación SFC (VerifyOnly) sin modificar archivos.</td>
+        <td>Diagnóstico de corrupción de Windows.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>05-dism-scan.bat</code></td>
+        <td>Comprobación ScanHealth del almacén de componentes.</td>
+        <td>Antes de cualquier reparación DISM.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>06-sfc-repair.bat</code></td>
+        <td>Reparación SFC orientada por evidencia previa.</td>
+        <td>Solo si <code>04-sfc-verify</code> dio Repairable.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Medio</td>
+      </tr>
+      <tr>
+        <td><code>07-dism-restorehealth.bat</code></td>
+        <td>Reparación RestoreHealth de la imagen de Windows.</td>
+        <td>Solo si <code>05-dism-scan</code> dio Repairable.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Medio</td>
+      </tr>
+      <tr>
+        <td><code>08-network-repair.bat</code></td>
+        <td>Diagnóstico por capas y reparación escalonada de red.</td>
+        <td>Fallas de IP, DNS, gateway o navegación.</td>
+        <td class="text-center">Al reparar</td>
+        <td class="text-center">Variable</td>
+      </tr>
+      <tr>
+        <td><code>09-windows-update-repair.bat</code></td>
+        <td>Mantenimiento transaccional de cachés y servicios WU.</td>
+        <td>Errores persistentes en Windows Update.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Medio</td>
+      </tr>
+      <tr>
+        <td><code>10-defender-scan.bat</code></td>
+        <td>Análisis completo con Microsoft Defender instalado.</td>
+        <td>Sospecha de malware o virus.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>11-temp-clean-safe.bat</code></td>
+        <td>Limpieza no elevada de archivos .tmp antiguos (>24h).</td>
+        <td>Liberar espacio en disco del usuario.</td>
+        <td class="text-center"><strong>No</strong></td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>12-startup-diagnostics.bat</code></td>
+        <td>Inventario de aplicaciones de inicio y procesos activos.</td>
+        <td>Arranque lento o consumo alto de RAM.</td>
+        <td class="text-center">No</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>13-eventlog-export.bat</code></td>
+        <td>Exportación nativa de logs de Sistema y Aplicación a EVTX.</td>
+        <td>Diagnóstico forense tras cuelgues o BSOD.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Bajo</td>
+      </tr>
+      <tr>
+        <td><code>14-disk-repair-scheduled.bat</code></td>
+        <td>Agenda y verifica Autochk en el próximo reinicio.</td>
+        <td>Solo tras backup y con errores confirmados.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Medio</td>
+      </tr>
+      <tr>
+        <td><code>15-ram-test-launcher.bat</code></td>
+        <td>Lanza la interfaz de Diagnóstico de Memoria de Windows.</td>
+        <td>Sospecha de fallo físico en módulos RAM.</td>
+        <td class="text-center">No</td>
+        <td class="text-center">Medio</td>
+      </tr>
+      <tr>
+        <td><code>99-full-safe-repair.bat</code></td>
+        <td>Flujo integral de diagnóstico previo y reparación secuencial.</td>
+        <td>Mantenimiento exhaustivo garantizado.</td>
+        <td class="text-center">Sí</td>
+        <td class="text-center">Medio</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <!-- SECCIÓN 3: MATRIZ DE CIENCIA E INGENIERÍA DE DATOS -->
+  <h2>3. Suite de Ciencia e Ingeniería de Datos (`scripts python y node.js/`)</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 28%;">Script / Herramienta</th>
+        <th style="width: 32%;">Comandos & Parámetros Clave</th>
+        <th style="width: 40%;">Cuándo y Cómo Utilizar</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><strong><code>1_actualizar_paquetes.bat</code></strong></td>
+        <td><code>--check</code><br><code>--dry-run</code><br><code>--audit</code><br><code>--export-lock &lt;file&gt;</code></td>
+        <td>Actualiza todos los paquetes desactualizados en un pase atómico. Úsalo periódicamente para mantener librerías al día sin romper dependencias y auditar vulnerabilidades CVE.</td>
+      </tr>
+      <tr>
+        <td><strong><code>2_instalar_ciencia_datos.bat</code></strong></td>
+        <td><code>--profile &lt;1-8&gt;</code><br><code>--venv &lt;path&gt;</code><br><code>--global</code><br><code>--no-uv</code></td>
+        <td>Instala la pila analítica moderna (Polars, DuckDB, Arrow, Scikit-Learn, PyTorch, Plotly, JupyterLab) por perfiles seleccionables con aislamiento en <code>.venv</code> y kernels automáticos.</td>
+      </tr>
+      <tr>
+        <td><strong><code>3_actualizar_nodejs.bat</code></strong></td>
+        <td><code>--check</code><br><code>--audit-only</code></td>
+        <td>Comprueba y actualiza Node.js a la última versión LTS/Current mediante Winget, habilita Corepack/PNPM y audita paquetes globales.</td>
+      </tr>
+      <tr>
+        <td><strong><code>4_diagnostico_entorno.bat</code></strong></td>
+        <td><code>--export-json &lt;file&gt;</code></td>
+        <td>Diagnostica CPU SIMD (AVX/AVX2), memoria RAM, GPU NVIDIA CUDA/DirectML, BLAS/LAPACK y calcula las variables de entorno de hilos óptimas (<code>OMP_NUM_THREADS</code>, <code>POLARS_MAX_THREADS</code>, <code>NODE_OPTIONS</code>).</td>
+      </tr>
+      <tr>
+        <td><strong><code>5_benchmark_rendimiento.bat</code></strong></td>
+        <td><code>--quick</code><br><code>--full</code><br><code>--rows &lt;N&gt;</code></td>
+        <td>Ejecuta benchmarks de rendimiento real: compara Polars vs DuckDB vs Pandas vs NumPy y TypedArrays en Node.js sobre millones de registros sintéticos.</td>
+      </tr>
+      <tr>
+        <td><strong><code>Invoke-DataScienceToolkit.ps1</code></strong></td>
+        <td><code>-Action &lt;Diagnose|UpdatePython|InstallDataScience|UpdateNode|Benchmark|All&gt;</code></td>
+        <td>Automatización en PowerShell para integrar diagnósticos y aprovisionamiento en pipelines de integración continua o tareas programadas de administración.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="alert-box">
+    <strong>Regla Profesional de Seguridad:</strong> Siempre ejecuta primero los scripts de <em>Diagnóstico</em> y conserva evidencia en <code>logs/</code> antes de aplicar reparaciones disruptivas. Si el equipo presenta indicios de fallo físico de disco (ruidos, errores SMART), prioriza el respaldo o clonación antes de ejecutar pruebas intensivas.
+  </div>
+
+  <!-- SECCIÓN 4: CÓDIGOS DE RETORNO -->
+  <h2>4. Semántica de Códigos de Salida (Exit Codes)</h2>
+
+  <table>
+    <thead>
+      <tr>
+        <th style="width: 15%;" class="text-center">Código</th>
+        <th style="width: 35%;">Significado Técnico</th>
+        <th style="width: 50%;">Acción Operativa Recomendada</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="text-center"><code>0</code></td>
+        <td>Éxito / Diagnóstico concluyente y sano.</td>
+        <td>Procedimiento completado correctamente.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>1</code></td>
+        <td>Falla en la ejecución de la herramienta.</td>
+        <td>Revisar logs en <code>logs/</code> para identificar el error.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>2</code></td>
+        <td>Parámetro o requisito inválido / lock activo.</td>
+        <td>Verificar sintaxis o resolver transacción previa pendiente.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>3</code></td>
+        <td>Cancelado por el operador / UAC rechazado.</td>
+        <td>Operación cancelada voluntariamente.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>4</code></td>
+        <td>Resultado parcial o condición <code>Repairable</code>.</td>
+        <td>Continuar con la reparación dirigida según la evidencia.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>5</code></td>
+        <td>Requiere privilegios de administrador.</td>
+        <td>Reabrir la consola con permisos elevados (Run as Administrator).</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>10</code></td>
+        <td>Red operativa pero con degradación detectada.</td>
+        <td>Verificar gateway, latencia DNS o pruebas externas.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>20</code></td>
+        <td>Falla de red no resuelta.</td>
+        <td>Escalar a capa superior o revisar hardware/ISP.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>23</code></td>
+        <td>Reparación de red completada con reinicio pendiente.</td>
+        <td>Reiniciar el equipo y verificar con <code>-DiagnoseOnly</code>.</td>
+      </tr>
+      <tr>
+        <td class="text-center"><code>3010</code></td>
+        <td>Reinicio requerido por el sistema operativo.</td>
+        <td><strong>Obligatorio reiniciar el equipo</strong> para aplicar cambios.</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div class="footer-note">
+    TecnicoPc Professional Toolkit &bull; Diseñado para diagnóstico reproducible y reparación escalonada en Windows 10/11 &bull; Documento generado automáticamente.
+  </div>
+
+</body>
+</html>
