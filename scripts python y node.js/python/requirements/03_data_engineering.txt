@@ -1,0 +1,14 @@
+# ==============================================================================
+# 03_data_engineering.txt - High-Performance Pipelines, Parquet & OLAP
+# ==============================================================================
+polars>=0.20.0
+duckdb>=0.10.0
+pyarrow>=15.0.0
+fastparquet>=2024.2.0
+pydantic>=2.6.0
+pandera>=0.18.0
+sqlalchemy>=2.0.0
+connectorx>=0.3.3
+sqlglot>=23.0.0
+fsspec>=2024.2.0
+openpyxl>=3.1.2
