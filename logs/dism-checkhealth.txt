@@ -1,0 +1,8 @@
+
+Herramienta Administraci¢n y mantenimiento de im genes de implementaci¢n
+Versi¢n: 10.0.26100.8521
+
+Versi¢n de imagen: 10.0.26200.8655
+
+El almac‚n de componentes puede repararse.
+La operaci¢n se complet¢ correctamente.

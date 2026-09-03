@@ -1,0 +1,62 @@
+
+Configuraci¢n IP de Windows
+
+   Nombre de host. . . . . . . . . : ASUS-FACU
+   Sufijo DNS principal  . . . . . : 
+   Tipo de nodo. . . . . . . . . . : h¡brido
+   Enrutamiento IP habilitado. . . : no
+   Proxy WINS habilitado . . . . . : no
+   Lista de b£squeda de sufijos DNS: Home
+
+Adaptador de Ethernet Ethernet:
+
+   Sufijo DNS espec¡fico para la conexi¢n. . : 
+   Descripci¢n . . . . . . . . . . . . . . . : VirtualBox Host-Only Ethernet Adapter
+   Direcci¢n f¡sica. . . . . . . . . . . . . : 0A-00-27-00-00-08
+   DHCP habilitado . . . . . . . . . . . . . : no
+   Configuraci¢n autom tica habilitada . . . : s¡
+   V¡nculo: direcci¢n IPv6 local. . . : fe80::f0c2:f162:476f:63df%8(Preferido) 
+   Direcci¢n IPv4 de configuraci¢n autom tica: 169.254.242.186(Preferido) 
+   M scara de subred . . . . . . . . . . . . : 255.255.0.0
+   Puerta de enlace predeterminada . . . . . : 
+   IAID DHCPv6 . . . . . . . . . . . . . . . : 671744039
+   DUID de cliente DHCPv6. . . . . . . . . . : 00-01-00-01-31-82-C7-C4-50-BB-B5-8E-E9-A0
+   NetBIOS sobre TCP/IP. . . . . . . . . . . : habilitado
+
+Adaptador de LAN inal mbrica Conexi¢n de  rea local* 1:
+
+   Estado de los medios. . . . . . . . . . . : medios desconectados
+   Sufijo DNS espec¡fico para la conexi¢n. . : 
+   Descripci¢n . . . . . . . . . . . . . . . : Microsoft Wi-Fi Direct Virtual Adapter
+   Direcci¢n f¡sica. . . . . . . . . . . . . : 52-BB-B5-8E-C9-80
+   DHCP habilitado . . . . . . . . . . . . . : s¡
+   Configuraci¢n autom tica habilitada . . . : s¡
+
+Adaptador de LAN inal mbrica Conexi¢n de  rea local* 10:
+
+   Estado de los medios. . . . . . . . . . . : medios desconectados
+   Sufijo DNS espec¡fico para la conexi¢n. . : 
+   Descripci¢n . . . . . . . . . . . . . . . : Microsoft Wi-Fi Direct Virtual Adapter #2
+   Direcci¢n f¡sica. . . . . . . . . . . . . : 52-BB-B5-8E-D9-90
+   DHCP habilitado . . . . . . . . . . . . . : no
+   Configuraci¢n autom tica habilitada . . . : s¡
+
+Adaptador de LAN inal mbrica Wi-Fi:
+
+   Sufijo DNS espec¡fico para la conexi¢n. . : Home
+   Descripci¢n . . . . . . . . . . . . . . . : MediaTek Wi-Fi 6E MT7902 Wireless LAN Card
+   Direcci¢n f¡sica. . . . . . . . . . . . . : 50-BB-B5-8E-E9-A0
+   DHCP habilitado . . . . . . . . . . . . . : s¡
+   Configuraci¢n autom tica habilitada . . . : s¡
+   V¡nculo: direcci¢n IPv6 local. . . : fe80::30ba:da4d:37bc:2e5b%11(Preferido) 
+   Direcci¢n IPv4. . . . . . . . . . . . . . : 192.168.1.13(Preferido) 
+   M scara de subred . . . . . . . . . . . . : 255.255.255.0
+   Concesi¢n obtenida. . . . . . . . . . . . : jueves, 9 de julio de 2026 22:01:59
+   La concesi¢n expira . . . . . . . . . . . : viernes, 10 de julio de 2026 22:08:22
+   Puerta de enlace predeterminada . . . . . : 192.168.1.1
+   Servidor DHCP . . . . . . . . . . . . . . : 192.168.1.1
+   IAID DHCPv6 . . . . . . . . . . . . . . . : 105954229
+   DUID de cliente DHCPv6. . . . . . . . . . : 00-01-00-01-31-82-C7-C4-50-BB-B5-8E-E9-A0
+   Servidores DNS. . . . . . . . . . . . . . : 8.8.8.8
+                                       4.2.2.1
+   NetBIOS sobre TCP/IP. . . . . . . . . . . : habilitado
