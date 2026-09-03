@@ -1,5 +1,4 @@
 @echo off
-echo Se abrira el Diagnostico de memoria de Windows.
-echo Guarda tu trabajo antes de reiniciar.
-pause
-mdsched.exe
+setlocal EnableExtensions DisableDelayedExpansion
+set "TECNICOPC_ACTION=RamTest"
+@"%~dp0_run-toolkit.bat" %*

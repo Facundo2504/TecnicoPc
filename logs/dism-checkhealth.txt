@@ -1,4 +1,5 @@
 
+<<<<<<< HEAD
 Herramienta Administraci¢n y mantenimiento de im genes de implementaci¢n
 Versi¢n: 10.0.26100.8521
 
@@ -6,3 +7,12 @@ Versi¢n de imagen: 10.0.26200.8655
 
 El almac‚n de componentes puede repararse.
 La operaci¢n se complet¢ correctamente.
+=======
+Deployment Image Servicing and Management tool
+Version: 10.0.19041.3636
+
+Image Version: 10.0.19045.6466
+
+No component store corruption detected.
+The operation completed successfully.
+>>>>>>> d7aa698a0d69e6f859b96d67936dc7c252abb79d

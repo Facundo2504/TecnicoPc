@@ -1,0 +1,26 @@
+{
+  "name": "@tecnicopc/data-science-toolkit",
+  "version": "2.0.0",
+  "description": "Suite profesional de ingeniería y ciencia de datos para Node.js (TecnicoPc)",
+  "main": "manage_node_env.js",
+  "type": "commonjs",
+  "scripts": {
+    "diagnose": "node diagnose_node_env.js",
+    "manage": "node manage_node_env.js",
+    "setup-ds": "node setup_node_datascience.js",
+    "benchmark": "node benchmark_node_data.js",
+    "test": "node tests/test_node_scripts.test.js"
+  },
+  "keywords": [
+    "data-science",
+    "data-engineering",
+    "duckdb",
+    "apache-arrow",
+    "danfojs",
+    "arquero",
+    "performance",
+    "tecnicopc"
+  ],
+  "author": "TecnicoPc",
+  "license": "MIT"
+}

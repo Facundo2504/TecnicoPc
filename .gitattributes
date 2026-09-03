@@ -1,2 +1,8 @@
-# Auto detect text files and perform LF normalization
+# Convenciones de checkout para Windows PowerShell/CMD y documentacion.
 * text=auto
+.gitattributes text eol=lf
+.gitignore text eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.md text eol=lf
+*.txt text eol=crlf

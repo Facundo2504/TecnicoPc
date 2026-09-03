@@ -1,0 +1,13 @@
+# ==============================================================================
+# 04_deep_learning_cuda.txt - PyTorch & Modern Neural Computing (NVIDIA CUDA)
+# ==============================================================================
+--extra-index-url https://download.pytorch.org/whl/cu121
+torch>=2.2.0
+torchvision>=0.17.0
+torchaudio>=2.2.0
+onnxruntime-gpu>=1.17.0
+safetensors>=0.4.0
+huggingface-hub>=0.21.0
+transformers>=4.38.0
+timm>=0.9.12
+accelerate>=0.28.0
