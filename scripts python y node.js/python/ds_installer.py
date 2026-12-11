@@ -84,16 +84,20 @@ def is_in_virtualenv() -> bool:
 
 
 def create_virtual_environment(venv_path: Path) -> Path:
-    """Crea un nuevo entorno virtual aislado."""
-    print(f"[*] Creando entorno virtual en: {venv_path.resolve()}...")
-    venv_path.parent.mkdir(parents=True, exist_ok=True)
-    builder = venv.EnvBuilder(with_pip=True, clear=False, symlinks=False)
-    builder.create(str(venv_path))
-
+    """Crea un nuevo entorno virtual aislado o reutiliza uno existente."""
     if sys.platform == "win32":
         py_exec = venv_path / "Scripts" / "python.exe"
     else:
         py_exec = venv_path / "bin" / "python"
+
+    if py_exec.exists():
+        print(f"[*] Reutilizando entorno virtual existente: {py_exec}")
+        return py_exec
+
+    print(f"[*] Creando entorno virtual en: {venv_path.resolve()}...")
+    venv_path.parent.mkdir(parents=True, exist_ok=True)
+    builder = venv.EnvBuilder(with_pip=True, clear=False, symlinks=False)
+    builder.create(str(venv_path))
 
     print(f"[+] Entorno virtual creado exitosamente: {py_exec}")
     return py_exec
@@ -103,6 +107,7 @@ def install_requirements_file(
     python_exec: Path,
     req_file: Path,
     use_uv: bool = True,
+    dry_run: bool = False,
 ) -> bool:
     """Instala un archivo de requerimientos utilizando uv si está disponible o pip."""
     if not req_file.exists():
@@ -110,9 +115,9 @@ def install_requirements_file(
         return False
 
     print(f"\n[*] Instalando perfil desde: {req_file.name}...")
-
-    # Actualizar pip en el entorno de destino
-    subprocess.run([str(python_exec), "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel"], capture_output=False)
+    if dry_run:
+        print(f"[DRY-RUN] Se omitió la instalación real de {req_file.name} en {python_exec}.")
+        return True
 
     # Intentar con uv
     uv_available = bool(shutil.which("uv"))
@@ -124,17 +129,22 @@ def install_requirements_file(
             return True
         print("[!] uv falló, intentando fallback a pip estándar...")
 
-    # Fallback a pip
+    # Actualizar pip y usar pip estándar en el entorno de destino
+    subprocess.run([str(python_exec), "-m", "pip", "install", "--upgrade", "pip", "setuptools", "wheel"], capture_output=False)
     print("[*] Utilizando pip estándar...")
     cmd = [str(python_exec), "-m", "pip", "install", "-r", str(req_file)]
     res = subprocess.run(cmd)
     return res.returncode == 0
 
 
-def register_jupyter_kernel(python_exec: Path, display_name: str = "Python (Data Science Env)") -> bool:
+def register_jupyter_kernel(
+    python_exec: Path,
+    kernel_name: str = "datascience_env",
+    display_name: str = "Python (Data Science Env)",
+) -> bool:
     """Registra el entorno virtual como un kernel seleccionable en JupyterLab."""
     try:
-        print(f"[*] Registrando kernel de Jupyter: '{display_name}'...")
+        print(f"[*] Registrando kernel de Jupyter: '{display_name}' ({kernel_name})...")
         cmd = [
             str(python_exec),
             "-m",
@@ -142,7 +152,7 @@ def register_jupyter_kernel(python_exec: Path, display_name: str = "Python (Data
             "install",
             "--user",
             "--name",
-            "datascience_env",
+            kernel_name,
             "--display-name",
             display_name,
         ]
@@ -301,6 +311,8 @@ def main() -> int:
     )
     parser.add_argument("--venv", type=str, default=None, help="Ruta para crear/usar un entorno virtual (.venv)")
     parser.add_argument("--global", dest="install_global", action="store_true", help="Permite instalar directamente en el Python actual")
+    parser.add_argument("--dry-run", action="store_true", help="Simula la instalación sin modificar paquetes")
+    parser.add_argument("--non-interactive", action="store_true", help="Evita prompts interactivos")
     parser.add_argument("--no-uv", action="store_true", help="Fuerza el uso de pip sin intentar aceleración con uv")
     parser.add_argument("--skip-verification", action="store_true", help="Omite la suite de validación científica post-instalación")
     parser.add_argument("--export-json", type=str, default=None, help="Ruta para exportar el resultado de la instalación")
@@ -313,6 +325,8 @@ def main() -> int:
             if args.profile in (k, v["id"]):
                 selected_key = k
                 break
+    elif args.non_interactive:
+        selected_key = "8"
     else:
         selected_key = show_interactive_menu()
 
@@ -329,30 +343,43 @@ def main() -> int:
 
     if args.venv:
         venv_path = Path(args.venv)
-        python_exec = create_virtual_environment(venv_path)
-    elif not in_venv and not args.install_global:
-        # Preguntar si se crea un .venv para no ensuciar el global
-        print("\n[!] ADVERTENCIA:")
-        print("  Actualmente no estás dentro de un entorno virtual.")
-        print("  Se recomienda crear un entorno virtual aislado en './.venv' para garantizar reproducibilidad.")
-        print("-" * 70)
-        c = input("¿Deseas crear y usar './.venv' automáticamente? (S/n): ").strip().lower()
-        if c not in ("n", "no"):
+        if not args.dry_run:
+            python_exec = create_virtual_environment(venv_path)
+    elif not in_venv and not args.install_global and not args.dry_run:
+        if args.non_interactive:
             venv_path = Path.cwd() / ".venv"
             python_exec = create_virtual_environment(venv_path)
         else:
-            print("[*] Continuando con la instalación en el entorno global actual...")
+            # Preguntar si se crea un .venv para no ensuciar el global
+            print("\n[!] ADVERTENCIA:")
+            print("  Actualmente no estás dentro de un entorno virtual.")
+            print("  Se recomienda crear un entorno virtual aislado en './.venv' para garantizar reproducibilidad.")
+            print("-" * 70)
+            try:
+                c = input("¿Deseas crear y usar './.venv' automáticamente? (S/n): ").strip().lower()
+            except EOFError:
+                c = "s"
+            if c not in ("n", "no"):
+                venv_path = Path.cwd() / ".venv"
+                python_exec = create_virtual_environment(venv_path)
+            else:
+                print("[*] Continuando con la instalación en el entorno global actual...")
 
     # Instalar requerimientos
-    success = install_requirements_file(python_exec, req_file, use_uv=not args.no_uv)
+    success = install_requirements_file(python_exec, req_file, use_uv=not args.no_uv, dry_run=args.dry_run)
 
     # Registrar en Jupyter si se creó un venv
-    if python_exec != Path(sys.executable):
-        register_jupyter_kernel(python_exec, display_name=f"Python ({profile_meta['name']})")
+    if not args.dry_run and python_exec != Path(sys.executable):
+        kernel_slug = f"tecnicopc_{profile_meta['id'].replace('-', '_')}"
+        register_jupyter_kernel(
+            python_exec,
+            kernel_name=kernel_slug,
+            display_name=f"Python ({profile_meta['name']})",
+        )
 
     # Validación post-instalación
     smoke_results = {}
-    if success and not args.skip_verification:
+    if success and not args.dry_run and not args.skip_verification:
         smoke_results = run_smoke_verification(python_exec)
 
     # Guardar reporte si se solicitó

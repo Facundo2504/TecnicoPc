@@ -54,6 +54,7 @@ está elevado.
   `.tmp`/`.temp` directos con más de 24 horas, no usa `%TEMP%`, no toca Windows
   Temp ni recorre subdirectorios; desde una consola elevada se omite con `4`.
 - Evidencia: `01`, `12` y `13`.
+- Docker y WSL2: `16` para diagnosticar prerrequisitos (`VT-x`/BIOS, WSL2, RAM, disco) y `17` (con `-PrepareOnly` para preparar ahora e instalar Docker Desktop en el futuro, o sin bandera para instalar tras reiniciar).
 
 Los BAT `..\check disk completo.bat` y `..\SFC-completo.bat` son wrappers
 deprecados para compatibilidad. En procedimientos nuevos usá siempre las

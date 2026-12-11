@@ -69,6 +69,8 @@ $script:ToolkitSystemDirectory = 'C:\Windows\System32'
 $script:ToolkitSystemVolume = 'C:'
 $Force = $true
 $NonInteractive = $false
+$PrepareOnly = $false
+$DockerBackend = 'WSL2'
 $script:scenario = $null
 $script:nativeCalls = New-Object Collections.Generic.List[string]
 $script:stepResults = New-Object Collections.Generic.List[object]
@@ -141,7 +143,11 @@ function Test-SupportToolkitMissingExecutable { param($Step) return $false }
 function Set-SupportToolkitRestartPending { param($Session, $Step, [string]$Message, [string]$Recommendation) return ($Step.ExitCode -eq 3010) }
 function Confirm-SupportToolkitAction { param($Session, [string]$Prompt, [string]$Risk, [switch]$Force, [switch]$NonInteractive) return [bool]$script:scenario.Confirm }
 function Save-SupportToolkitManifest { param($Session) }
+function Export-SupportToolkitJson { param($Session, [string]$Name, $InputObject, [int]$Depth = 6) return 'mock.json' }
 function Write-SupportToolkitMessage { param($Session, [string]$Level, [string]$Message) }
+function Test-PendingReboot { return [pscustomobject]@{ Pending = [bool]$script:scenario.PendingRebootAfter; Reasons = @() } }
+function Get-SupportToolkitDockerPaths { return $script:scenario.DockerAfter }
+function Get-DockerPrerequisiteReport { param($Session, [string]$Backend) return $script:scenario.DockerReport }
 function Add-SupportToolkitRecommendation {
     param($Session, [string]$Message)
     [void]$script:recommendations.Add($Message)
@@ -179,6 +185,8 @@ function Assert-NativeSequence {
 try {
     Invoke-Expression (Get-FunctionText -Name 'Invoke-FullSafeRepairAction')
     Invoke-Expression (Get-FunctionText -Name 'Invoke-DismRestoreHealthAction')
+    Invoke-Expression (Get-FunctionText -Name 'Invoke-DockerCheckAction')
+    Invoke-Expression (Get-FunctionText -Name 'Invoke-DockerSetupAction')
 
     $baseDiagnostics = @(
         'Diagnostico CHKDSK solo lectura',
@@ -275,6 +283,90 @@ try {
     $actual = Invoke-DismRestoreHealthAction -Session ([pscustomobject]@{})
     Assert-ResultCode -Case $case -Actual $actual -Expected 0
     Assert-NativeSequence -Case $case -Expected @('DISM CheckHealth pre-reparacion', 'DISM ScanHealth pre-reparacion', 'DISM RestoreHealth', 'DISM ScanHealth post-reparacion')
+
+    $case = 'DockerCheck bloqueado por BIOS/HW retorna 2'
+    Set-TestScenario -Outcomes @{}
+    $script:scenario | Add-Member -NotePropertyName DockerReport -NotePropertyValue ([pscustomobject]@{
+        Backend = 'WSL2'
+        ReadinessState = 'UnsupportedOrBlocked'
+        Blockers = @('VT-x deshabilitado')
+        PendingPreparation = @()
+        Warnings = @()
+        OptionalFeatures = @{ 'Microsoft-Windows-Subsystem-Linux' = 'Disabled'; 'VirtualMachinePlatform' = 'Disabled' }
+        WingetPath = 'C:\mock\winget.exe'
+        Docker = [pscustomobject]@{ IsInstalled = $false; DockerCliPath = $null; DockerDesktopPath = $null }
+    })
+    $actual = Invoke-DockerCheckAction -Session ([pscustomobject]@{})
+    Assert-ResultCode -Case $case -Actual $actual -Expected 2
+
+    $case = 'DockerCheck necesita preparacion retorna 4'
+    Set-TestScenario -Outcomes @{}
+    $script:scenario | Add-Member -NotePropertyName DockerReport -NotePropertyValue ([pscustomobject]@{
+        Backend = 'WSL2'
+        ReadinessState = 'NeedsWindowsPreparation'
+        Blockers = @()
+        PendingPreparation = @('Habilitar WSL')
+        Warnings = @()
+        OptionalFeatures = @{ 'Microsoft-Windows-Subsystem-Linux' = 'Disabled'; 'VirtualMachinePlatform' = 'Disabled' }
+        WingetPath = 'C:\mock\winget.exe'
+        Docker = [pscustomobject]@{ IsInstalled = $false; DockerCliPath = $null; DockerDesktopPath = $null }
+    })
+    $actual = Invoke-DockerCheckAction -Session ([pscustomobject]@{})
+    Assert-ResultCode -Case $case -Actual $actual -Expected 4
+
+    $case = 'DockerSetup habilita features con 3010 y detiene antes de instalar'
+    Set-TestScenario -Outcomes @{} -ExitCodes @{ 'Habilitar Microsoft-Windows-Subsystem-Linux' = 3010; 'Habilitar VirtualMachinePlatform' = 3010 }
+    $script:scenario | Add-Member -NotePropertyName PendingRebootAfter -NotePropertyValue $true
+    $script:scenario | Add-Member -NotePropertyName DockerReport -NotePropertyValue ([pscustomobject]@{
+        Backend = 'WSL2'
+        ReadinessState = 'NeedsWindowsPreparation'
+        Blockers = @()
+        PendingPreparation = @('Habilitar WSL')
+        Warnings = @()
+        OptionalFeatures = @{ 'Microsoft-Windows-Subsystem-Linux' = 'Disabled'; 'VirtualMachinePlatform' = 'Disabled' }
+        WingetPath = 'C:\mock\winget.exe'
+        Docker = [pscustomobject]@{ IsInstalled = $false; DockerCliPath = $null; DockerDesktopPath = $null }
+    })
+    $actual = Invoke-DockerSetupAction -Session ([pscustomobject]@{})
+    Assert-ResultCode -Case $case -Actual $actual -Expected 3010
+    Assert-NativeSequence -Case $case -Expected @('Habilitar Microsoft-Windows-Subsystem-Linux', 'Habilitar VirtualMachinePlatform')
+
+    $case = 'DockerSetup PrepareOnly omite Winget tras preparar WSL2'
+    $PrepareOnly = $true
+    Set-TestScenario -Outcomes @{}
+    $script:scenario | Add-Member -NotePropertyName PendingRebootAfter -NotePropertyValue $false
+    $script:scenario | Add-Member -NotePropertyName DockerReport -NotePropertyValue ([pscustomobject]@{
+        Backend = 'WSL2'
+        ReadinessState = 'ReadyForDockerInstall'
+        Blockers = @()
+        PendingPreparation = @()
+        Warnings = @()
+        OptionalFeatures = @{ 'Microsoft-Windows-Subsystem-Linux' = 'Enabled'; 'VirtualMachinePlatform' = 'Enabled' }
+        WingetPath = 'C:\mock\winget.exe'
+        Docker = [pscustomobject]@{ IsInstalled = $false; DockerCliPath = $null; DockerDesktopPath = $null }
+    })
+    $actual = Invoke-DockerSetupAction -Session ([pscustomobject]@{})
+    Assert-ResultCode -Case $case -Actual $actual -Expected 0
+    Assert-NativeSequence -Case $case -Expected @('Establecer WSL 2 por defecto')
+    $PrepareOnly = $false
+
+    $case = 'DockerSetup completo instala Docker via Winget y verifica CLI'
+    Set-TestScenario -Outcomes @{}
+    $script:scenario | Add-Member -NotePropertyName PendingRebootAfter -NotePropertyValue $false
+    $script:scenario | Add-Member -NotePropertyName DockerAfter -NotePropertyValue ([pscustomobject]@{ IsInstalled = $true; DockerCliPath = 'C:\mock\docker.exe'; DockerDesktopPath = 'C:\mock\Docker Desktop.exe' })
+    $script:scenario | Add-Member -NotePropertyName DockerReport -NotePropertyValue ([pscustomobject]@{
+        Backend = 'WSL2'
+        ReadinessState = 'ReadyForDockerInstall'
+        Blockers = @()
+        PendingPreparation = @()
+        Warnings = @()
+        OptionalFeatures = @{ 'Microsoft-Windows-Subsystem-Linux' = 'Enabled'; 'VirtualMachinePlatform' = 'Enabled' }
+        WingetPath = 'C:\mock\winget.exe'
+        Docker = [pscustomobject]@{ IsInstalled = $false; DockerCliPath = $null; DockerDesktopPath = $null }
+    })
+    $actual = Invoke-DockerSetupAction -Session ([pscustomobject]@{})
+    Assert-ResultCode -Case $case -Actual $actual -Expected 0
+    Assert-NativeSequence -Case $case -Expected @('Establecer WSL 2 por defecto', 'Instalar Docker Desktop via Winget', 'Verificar postcondicion Docker CLI')
 }
 catch {
     [void]$failures.Add(("Prueba interrumpida: {0}" -f $_.Exception.Message))

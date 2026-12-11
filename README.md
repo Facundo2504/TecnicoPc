@@ -117,6 +117,8 @@ El toolkit separa cuatro tipos de intervención:
 | `13-eventlog-export.bat` | Exportación de eventos de Sistema y Aplicación. | Diagnóstico / bajo | Sí | No |
 | `14-disk-repair-scheduled.bat` | Solicita y verifica una comprobación automática del volumen al arrancar. | Avanzada / medio¹ | Sí | `3010` sólo si quedó efectiva |
 | `15-ram-test-launcher.bat` | Apertura del Diagnóstico de memoria de Windows. | Diagnóstico / medio | No | La UI lo coordina; no automático |
+| `16-docker-prereq-check.bat` | Diagnóstico de virtualización, WSL2/Hyper-V, RAM, disco y estado de Docker. | Diagnóstico / bajo | No | Propaga `3010` si hay reinicio pendiente |
+| `17-docker-setup.bat` | Prepara WSL2/virtualización e instala Docker Desktop (o `-PrepareOnly`). | Conservadora a avanzada / medio | Sí | `3010` tras habilitar características |
 | `99-full-safe-repair.bat` | Flujo amplio de diagnóstico y reparación del sistema. | Mixta / medio | Sí | Propaga `3010` si corresponde |
 | `check disk completo.bat` | Wrapper heredado hacia `14-disk-repair-scheduled.bat`. | **Deprecado** | Sí | Propaga resultado verificado |
 | `SFC-completo.bat` | Wrapper heredado hacia el flujo seguro de `99-full-safe-repair.bat`. | **Deprecado** | Sí | Propaga `3010` |
@@ -148,7 +150,7 @@ lo declara obligatorio salvo que retorne explícitamente `3010`.
   `Repaired` y vuelven a verificar la postcondición. Si la salida no es
   concluyente, retornan parcial (`4`) en lugar de anunciar éxito.
 
-### Disco, memoria y seguridad
+### Disco, memoria, virtualización y seguridad
 
 - `03-disk-check-readonly.bat`: diagnóstico lógico inicial del volumen.
 - `14-disk-repair-scheduled.bat`: captura `BootExecute` y el dirty bit, solicita
@@ -156,6 +158,14 @@ lo declara obligatorio salvo que retorne explícitamente `3010`.
   estados. Retorna `3010` **sólo** si la agenda quedó demostrada. No promete una
   reparación concreta, no automatiza `/r`, no evalúa SMART y no recupera datos.
 - `15-ram-test-launcher.bat`: agenda una prueba fuera de la sesión normal.
+- `16-docker-prereq-check.bat`: verifica compilación de Windows (>= 19041),
+  virtualización por firmware (`VT-x`/`AMD-V`), SLAT, RAM, espacio libre, estado
+  de `Microsoft-Windows-Subsystem-Linux` / `VirtualMachinePlatform` / Hyper-V,
+  WSL2, `winget` y Docker existente. Admite `-DockerBackend WSL2|HyperV`.
+- `17-docker-setup.bat`: prepara las características de Windows necesarias para
+  Docker (deteniéndose con `3010` si se requiere reiniciar antes de continuar),
+  configura WSL 2 por defecto e instala Docker Desktop mediante `winget`. Con
+  `-PrepareOnly` deja el sistema listo sin instalar Docker todavía.
 - `10-defender-scan.bat`: análisis con el motor de Microsoft Defender instalado.
 
 ### Red y servicios
@@ -353,11 +363,11 @@ powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Tests\Test-Too
 powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File .\Tests\Test-ToolkitBehavior.ps1
 ```
 
-El primer validador revisa parser, encoding, 20 BAT, cobertura de las 15 acciones
+El primer validador revisa parser, encoding, 22 BAT, cobertura de las 17 acciones
 core, invariantes de seguridad, enlaces locales y el índice de `logs`. El segundo
 extrae por AST las funciones de reparación y usa dobles en memoria para verificar
-las ramas “sólo SFC”, “sólo DISM”, “ambos”, evidencia contradictoria y reinicio
-pendiente. Ninguno importa el dispatcher completo ni ejecuta SFC, DISM, CHKDSK o
+las ramas “sólo SFC”, “sólo DISM”, “ambos”, evidencia contradictoria, reinicio
+pendiente y flujos `DockerCheck`/`DockerSetup`. Ninguno importa el dispatcher completo ni ejecuta SFC, DISM, CHKDSK o
 reparaciones sobre el equipo.
 
 ## Limitaciones

@@ -1,5 +1,5 @@
 @echo off
-setlocal DisableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 
 rem ==============================================================================
@@ -21,9 +21,9 @@ if not exist "%PYTHON_SCRIPT%" (
     exit /b 2
 )
 
-rem Si se invoca sin argumentos, ejecutar de forma interactiva
+rem Si se invoca sin argumentos, ejecutar de forma interactiva respetando la proteccion global
 if "%~1"=="" (
-    python.exe "%PYTHON_SCRIPT%" --allow-global
+    python.exe "%PYTHON_SCRIPT%"
     set "EXIT_CODE=%ERRORLEVEL%"
     echo.
     if not defined TECNICOPC_NO_PAUSE pause

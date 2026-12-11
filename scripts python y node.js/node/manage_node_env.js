@@ -16,14 +16,23 @@ const path = require('path');
 
 function runCommand(cmd, args = [], options = {}) {
   try {
-    const result = spawnSync(cmd, args, {
+    const isWin = process.platform === 'win32';
+    const winCmdShims = new Set(['npm', 'pnpm', 'yarn', 'corepack', 'npx']);
+    const executable = isWin && winCmdShims.has(cmd.toLowerCase()) ? `${cmd}.cmd` : cmd;
+    const finalCmd = isWin && executable.toLowerCase().endsWith('.cmd') ? 'cmd.exe' : executable;
+    const finalArgs = isWin && executable.toLowerCase().endsWith('.cmd') ? ['/d', '/c', executable, ...args] : args;
+
+    const result = spawnSync(finalCmd, finalArgs, {
       stdio: options.silent ? 'pipe' : 'inherit',
       encoding: 'utf-8',
-      shell: true,
+      shell: false,
       ...options
     });
+    if (result.error) {
+      return { status: 1, stdout: '', stderr: result.error.message };
+    }
     return {
-      status: result.status,
+      status: typeof result.status === 'number' ? result.status : 1,
       stdout: result.stdout ? result.stdout.trim() : '',
       stderr: result.stderr ? result.stderr.trim() : ''
     };
@@ -85,17 +94,17 @@ function isWingetAvailable() {
 
 function upgradeViaWinget() {
   console.log('\n[*] Buscando e instalando la versión más reciente de Node.js mediante Winget...');
-  const res = runCommand('winget', [
+  let res = runCommand('winget', [
     'upgrade',
     'OpenJS.NodeJS',
     '-e',
     '--accept-package-agreements',
     '--accept-source-agreements'
   ]);
-  
+
   if (res.status !== 0) {
     console.log('[*] Si no estaba instalado mediante winget, ejecutando instalación directa...');
-    runCommand('winget', [
+    res = runCommand('winget', [
       'install',
       'OpenJS.NodeJS',
       '-e',
@@ -103,30 +112,36 @@ function upgradeViaWinget() {
       '--accept-source-agreements'
     ]);
   }
+  return res.status === 0;
 }
 
 function setupCorepackAndPnpm() {
   console.log('\n--- [2] CONFIGURACIÓN DE GESTORES DE PAQUETES DE ALTO RENDIMIENTO ---');
   console.log('[*] Habilitando Corepack oficial de Node.js...');
-  runCommand('corepack', ['enable']);
+  const cpRes = runCommand('corepack', ['enable']);
+  if (cpRes.status !== 0) {
+    console.log('[!] No se pudo habilitar Corepack (puede requerir elevación si Node está en Program Files).');
+  }
 
   console.log('[*] Verificando / instalando PNPM (Gestor ultra-rápido con almacenamiento por contenido)...');
   const pnpmCheck = runCommand('pnpm', ['--version'], { silent: true });
   if (pnpmCheck.status === 0) {
     console.log(`[+] PNPM ya está disponible: v${pnpmCheck.stdout}`);
-  } else {
-    console.log('[*] Instalando PNPM globalmente...');
-    runCommand('npm', ['install', '-g', 'pnpm']);
+    return true;
   }
+  console.log('[*] Instalando PNPM globalmente...');
+  const npmRes = runCommand('npm', ['install', '-g', 'pnpm']);
+  return npmRes.status === 0;
 }
 
 function verifyNpmCacheAndAudit() {
   console.log('\n--- [3] MANTENIMIENTO Y AUDITORÍA DE SEGURIDAD ---');
   console.log('[*] Verificando integridad de la caché de NPM...');
-  runCommand('npm', ['cache', 'verify']);
+  const cacheRes = runCommand('npm', ['cache', 'verify']);
 
   console.log('\n[*] Ejecutando comprobación de paquetes globales desactualizados...');
   runCommand('npm', ['outdated', '-g']);
+  return cacheRes.status === 0;
 }
 
 async function main() {
@@ -134,56 +149,66 @@ async function main() {
   const isQuiet = args.includes('--quiet');
   const isAuditOnly = args.includes('--audit-only');
   const isCheckOnly = args.includes('--check');
+  const log = (...msg) => { if (!isQuiet) console.log(...msg); };
 
-  console.log('='.repeat(70));
-  console.log(' TECNICOPC - VERIFICADOR Y ACTUALIZADOR DE ENTORNO NODE.JS');
-  console.log('='.repeat(70));
+  log('='.repeat(70));
+  log(' TECNICOPC - VERIFICADOR Y ACTUALIZADOR DE ENTORNO NODE.JS');
+  log('='.repeat(70));
 
   const currentVersion = getNodeCurrentVersion();
-  console.log(`[*] Versión actual de Node.js instalada: ${currentVersion}`);
-  console.log(`[*] Arquitectura: ${process.arch} | Plataforma: ${process.platform}`);
-  console.log(`[*] Ejecutable: ${process.execPath}`);
+  log(`[*] Versión actual de Node.js instalada: ${currentVersion}`);
+  log(`[*] Arquitectura: ${process.arch} | Plataforma: ${process.platform}`);
+  log(`[*] Ejecutable: ${process.execPath}`);
 
-  console.log('\n[*] Consultando índice oficial de versiones de Node.js...');
+  log('\n[*] Consultando índice oficial de versiones de Node.js...');
   const remoteVersions = await fetchLatestNodeVersion();
 
   if (remoteVersions) {
-    console.log(` • Última versión LTS recomendada: ${remoteVersions.lts} (${remoteVersions.ltsCodename})`);
-    console.log(` • Última versión Current:         ${remoteVersions.latest}`);
+    log(` • Última versión LTS recomendada: ${remoteVersions.lts} (${remoteVersions.ltsCodename})`);
+    log(` • Última versión Current:         ${remoteVersions.latest}`);
 
     const isUpToDate = currentVersion === remoteVersions.lts || currentVersion === remoteVersions.latest;
     if (isUpToDate) {
-      console.log('\n[+] Node.js se encuentra actualizado a una de las versiones oficiales principales.');
+      log('\n[+] Node.js se encuentra actualizado a una de las versiones oficiales principales.');
     } else {
-      console.log('\n[!] Se detectó una versión desactualizada o intermedia.');
+      log('\n[!] Se detectó una versión desactualizada o intermedia.');
     }
   } else {
-    console.log('[!] No se pudo consultar nodejs.org directamente (sin conexión o timeout). Continuando con gestores locales.');
+    log('[!] No se pudo consultar nodejs.org directamente (sin conexión o timeout). Continuando con gestores locales.');
   }
 
   if (isCheckOnly) {
-    console.log('\n[+] Modo verificación completado.');
+    log('\n[+] Modo verificación completado.');
     return 0;
   }
 
+  let hasFailures = false;
   if (!isAuditOnly) {
     if (isWingetAvailable()) {
-      upgradeViaWinget();
+      if (!upgradeViaWinget()) {
+        console.log('[!] Winget no pudo actualizar/instalar Node.js (puede estar al día o requerir elevación).');
+      }
     } else {
-      console.log('[!] Winget no está disponible en este sistema. Por favor actualiza desde https://nodejs.org/');
+      log('[!] Winget no está disponible en este sistema. Por favor actualiza desde https://nodejs.org/');
     }
 
-    setupCorepackAndPnpm();
+    if (!setupCorepackAndPnpm()) {
+      hasFailures = true;
+    }
   }
 
-  verifyNpmCacheAndAudit();
+  if (!verifyNpmCacheAndAudit()) {
+    hasFailures = true;
+  }
 
-  console.log('\n' + '='.repeat(70));
-  console.log(' ¡VERIFICACIÓN Y ACTUALIZACIÓN DE NODE.JS FINALIZADA CON ÉXITO!');
-  console.log(' Nota: Si se instaló una nueva versión binaria, reinicia la terminal para aplicar el PATH.');
-  console.log('='.repeat(70));
+  log('\n' + '='.repeat(70));
+  log(hasFailures
+    ? ' [!] VERIFICACIÓN DE NODE.JS FINALIZADA CON ADVERTENCIAS.'
+    : ' ¡VERIFICACIÓN Y ACTUALIZACIÓN DE NODE.JS FINALIZADA CON ÉXITO!');
+  log(' Nota: Si se instaló una nueva versión binaria, reinicia la terminal para aplicar el PATH.');
+  log('='.repeat(70));
 
-  return 0;
+  return hasFailures ? 1 : 0;
 }
 
 if (require.main === module) {

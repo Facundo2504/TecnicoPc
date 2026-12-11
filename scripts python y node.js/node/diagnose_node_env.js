@@ -16,8 +16,14 @@ const { spawnSync } = require('child_process');
 
 function checkTool(cmd, args = ['--version']) {
   try {
-    const res = spawnSync(cmd, args, { encoding: 'utf-8', shell: true });
-    return res.status === 0 ? res.stdout.trim() : null;
+    const isWin = process.platform === 'win32';
+    const winCmdShims = new Set(['npm', 'pnpm', 'yarn', 'corepack', 'npx']);
+    const executable = isWin && winCmdShims.has(cmd.toLowerCase()) ? `${cmd}.cmd` : cmd;
+    const finalCmd = isWin && executable.toLowerCase().endsWith('.cmd') ? 'cmd.exe' : executable;
+    const finalArgs = isWin && executable.toLowerCase().endsWith('.cmd') ? ['/d', '/c', executable, ...args] : args;
+
+    const res = spawnSync(finalCmd, finalArgs, { encoding: 'utf-8', shell: false });
+    return res.status === 0 && res.stdout ? res.stdout.trim() : null;
   } catch {
     return null;
   }

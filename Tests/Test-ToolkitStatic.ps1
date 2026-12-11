@@ -93,6 +93,8 @@ try {
         '13-eventlog-export.bat'        = 'EventLogExport'
         '14-disk-repair-scheduled.bat'  = 'DiskRepairScheduled'
         '15-ram-test-launcher.bat'      = 'RamTest'
+        '16-docker-prereq-check.bat'    = 'DockerCheck'
+        '17-docker-setup.bat'           = 'DockerSetup'
         '99-full-safe-repair.bat'       = 'FullSafeRepair'
     }
 
@@ -110,7 +112,7 @@ try {
 
     $ownedBat = @(Get-ChildItem -LiteralPath $projectRoot -Filter '*.bat' -File) +
         @(Get-ChildItem -LiteralPath (Join-Path $projectRoot 'Scripts') -Filter '*.bat' -File)
-    Add-ValidationResult -Succeeded ($ownedBat.Count -eq 20) -Message 'Inventario de 20 BAT controlado.'
+    Add-ValidationResult -Succeeded ($ownedBat.Count -eq 22) -Message 'Inventario de 22 BAT controlado.'
     foreach ($file in $ownedBat) {
         $bytes = [IO.File]::ReadAllBytes($file.FullName)
         $isAscii = (@($bytes | Where-Object { $_ -gt 127 }).Count -eq 0)
@@ -133,7 +135,7 @@ try {
     $sameActions = ($declaredActions.Count -eq $expectedActions.Count -and
         @($declaredActions | Where-Object { $expectedActions -notcontains $_ }).Count -eq 0 -and
         @($expectedActions | Where-Object { $declaredActions -notcontains $_ }).Count -eq 0)
-    Add-ValidationResult -Succeeded $sameActions -Message 'Dispatcher y 15 wrappers core tienen cobertura exacta.'
+    Add-ValidationResult -Succeeded $sameActions -Message 'Dispatcher y 17 wrappers core tienen cobertura exacta.'
 
     $forbiddenCommands = @(
         'wmic', 'wmic.exe', 'Set-DnsClientServerAddress', 'Set-NetFirewallProfile',

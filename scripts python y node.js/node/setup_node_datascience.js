@@ -24,10 +24,16 @@ const DS_PACKAGES = [
 ];
 
 function runCommand(cmd, args = [], options = {}) {
-  const result = spawnSync(cmd, args, {
+  const isWin = process.platform === 'win32';
+  const winCmdShims = new Set(['npm', 'pnpm', 'yarn', 'corepack', 'npx']);
+  const executable = isWin && winCmdShims.has(cmd.toLowerCase()) ? `${cmd}.cmd` : cmd;
+  const finalCmd = isWin && executable.toLowerCase().endsWith('.cmd') ? 'cmd.exe' : executable;
+  const finalArgs = isWin && executable.toLowerCase().endsWith('.cmd') ? ['/d', '/c', executable, ...args] : args;
+
+  const result = spawnSync(finalCmd, finalArgs, {
     stdio: options.silent ? 'pipe' : 'inherit',
     encoding: 'utf-8',
-    shell: true,
+    shell: false,
     ...options
   });
   return result;
@@ -84,7 +90,7 @@ function runNodeSmokeTests(targetDir) {
     try {
       const duckdb = require('duckdb');
       const db = new duckdb.Database(':memory:');
-      db.all('SELECT 42 AS val, "NodeDataScience" AS tag', (err, rows) => {
+      db.all("SELECT 42 AS val, 'NodeDataScience' AS tag", (err, rows) => {
         if (!err && rows && rows.length > 0) {
           results.duckdb = { status: 'OK', test: 'duckdb_sql_passed' };
         } else {
@@ -135,11 +141,13 @@ function main() {
     console.log(' Sugerencia de rendimiento para procesar datasets masivos en Node.js:');
     console.log('   set NODE_OPTIONS=--max-old-space-size=8192');
     console.log('='.repeat(70));
+    return 0;
   } else {
     console.log('\n[-] Hubo advertencias o errores durante la instalación.');
+    return 1;
   }
 }
 
 if (require.main === module) {
-  main();
+  process.exit(main());
 }

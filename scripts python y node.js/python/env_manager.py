@@ -84,8 +84,8 @@ def get_outdated_packages(use_uv: bool = False) -> List[Dict[str, str]]:
 
     if use_uv and shutil.which("uv"):
         try:
-            # uv pip list --outdated
-            cmd = ["uv", "pip", "list", "--outdated", "--format=json"]
+            # uv pip list --outdated con intérprete objetivo explícito
+            cmd = ["uv", "pip", "list", "--python", sys.executable, "--outdated", "--format=json"]
             res = subprocess.run(cmd, capture_output=True, text=True, timeout=30)
             if res.returncode == 0 and res.stdout.strip():
                 data = json.loads(res.stdout)
@@ -129,7 +129,16 @@ def run_security_audit() -> Dict[str, Any]:
     }
 
     pip_audit_path = shutil.which("pip-audit")
-    if pip_audit_path or subprocess.run([sys.executable, "-m", "pip_audit", "--version"], capture_output=True).returncode == 0:
+    has_pip_audit = bool(pip_audit_path)
+    if not has_pip_audit:
+        try:
+            has_pip_audit = (
+                subprocess.run([sys.executable, "-m", "pip_audit", "--version"], capture_output=True, timeout=10).returncode == 0
+            )
+        except Exception:
+            has_pip_audit = False
+
+    if has_pip_audit:
         audit_result["available"] = True
         try:
             cmd = [sys.executable, "-m", "pip_audit", "--format=json"]
@@ -137,9 +146,10 @@ def run_security_audit() -> Dict[str, Any]:
             if res.stdout.strip():
                 try:
                     data = json.loads(res.stdout)
-                    audit_result["vulnerabilities"] = data.get("dependencies", [])
+                    deps = data.get("dependencies", []) if isinstance(data, dict) else (data if isinstance(data, list) else [])
+                    audit_result["vulnerabilities"] = deps
                     audit_result["vulnerabilities_found"] = len([
-                        dep for dep in audit_result["vulnerabilities"] if dep.get("vulns")
+                        dep for dep in deps if isinstance(dep, dict) and dep.get("vulns")
                     ])
                 except json.JSONDecodeError:
                     audit_result["raw_output"] = res.stdout
@@ -182,7 +192,7 @@ def upgrade_all_packages(
     print(f"\n[*] Ejecutando resolución atómica de dependencias...")
     if use_uv and shutil.which("uv"):
         print("[*] Utilizando motor acelerado 'uv'...")
-        cmd = ["uv", "pip", "install", "--upgrade"] + package_names
+        cmd = ["uv", "pip", "install", "--python", sys.executable, "--upgrade"] + package_names
     else:
         print("[*] Utilizando 'pip' con resolución estándar...")
         cmd = [sys.executable, "-m", "pip", "install", "--upgrade"] + package_names
@@ -196,7 +206,7 @@ def export_lockfile(output_path: Path, use_uv: bool = False) -> bool:
     try:
         output_path.parent.mkdir(parents=True, exist_ok=True)
         if use_uv and shutil.which("uv"):
-            cmd = ["uv", "pip", "freeze"]
+            cmd = ["uv", "pip", "freeze", "--python", sys.executable]
         else:
             cmd = [sys.executable, "-m", "pip", "freeze"]
 
@@ -220,6 +230,14 @@ def clean_package_cache() -> None:
     print("[+] Caché purgado.")
 
 
+def write_json_report(path_str: str, payload: Dict[str, Any]) -> None:
+    """Guarda un reporte JSON creando los directorios padre si no existen."""
+    out_path = Path(path_str)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(payload, f, indent=2, ensure_ascii=False)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Gestor Profesional de Entorno y Paquetes Python (TecnicoPc)",
@@ -229,6 +247,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="Simula la actualización sin realizar cambios")
     parser.add_argument("--audit", action="store_true", help="Ejecuta auditoría de seguridad de dependencias")
     parser.add_argument("--allow-global", action="store_true", help="Permite actualizar el Python global/sistema")
+    parser.add_argument("--non-interactive", action="store_true", help="Evita prompts interactivos")
     parser.add_argument("--force-pip", action="store_true", help="Fuerza el uso de pip en lugar de uv")
     parser.add_argument("--clean-cache", action="store_true", help="Limpia el caché de ruedas y paquetes")
     parser.add_argument("--export-lock", type=str, default=None, help="Ruta para exportar un requirements.lock.txt")
@@ -253,7 +272,13 @@ def main() -> int:
         print("    1. Usar un entorno virtual (.venv) o Conda.")
         print("    2. O pasar la bandera --allow-global para confirmar la modificación global.")
         print("-" * 70)
-        user_choice = input("¿Deseas continuar en el entorno global de todas formas? (s/N): ").strip().lower()
+        if args.non_interactive:
+            print("[-] Operación cancelada: --non-interactive requiere entorno virtual o --allow-global.")
+            return 3
+        try:
+            user_choice = input("¿Deseas continuar en el entorno global de todas formas? (s/N): ").strip().lower()
+        except EOFError:
+            user_choice = ""
         if user_choice not in ("s", "si", "y", "yes"):
             print("[-] Operación cancelada por el usuario.")
             return 3
@@ -287,28 +312,26 @@ def main() -> int:
     if args.check:
         print(f"\n[+] Análisis completado. {len(outdated)} paquetes desactualizados.")
         if args.export_json:
-            with open(args.export_json, "w", encoding="utf-8") as f:
-                json.dump(report_payload, f, indent=2)
+            write_json_report(args.export_json, report_payload)
         return 0
 
-    # 3. Actualización de pip base
-    if not args.dry_run:
+    # 3. Actualización de pip base (solo cuando pip está activo)
+    if not args.dry_run and not use_uv and managers["pip_available"]:
         upgrade_pip_bootstrap(use_uv=use_uv)
 
     # 4. Actualización atómica
     success, upgraded = upgrade_all_packages(outdated, use_uv=use_uv, dry_run=args.dry_run)
 
-    if args.clean_cache:
+    if args.clean_cache and not args.dry_run:
         clean_package_cache()
 
-    if args.export_lock:
+    if args.export_lock and not args.dry_run:
         export_lockfile(Path(args.export_lock), use_uv=use_uv)
 
     if args.export_json:
         report_payload["upgraded_packages"] = upgraded
         report_payload["success"] = success
-        with open(args.export_json, "w", encoding="utf-8") as f:
-            json.dump(report_payload, f, indent=2)
+        write_json_report(args.export_json, report_payload)
 
     print("\n" + "=" * 70)
     print(" ¡PROCESO DE ACTUALIZACIÓN FINALIZADO CON ÉXITO!" if success else " [!] PROCESO FINALIZADO CON ADVERTENCIAS")

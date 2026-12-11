@@ -1,5 +1,5 @@
 @echo off
-setlocal DisableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 
 rem ==============================================================================
@@ -11,9 +11,17 @@ echo  TECNICOPC - DIAGNOSTICO COMPLETO DE CIENCIA DE DATOS Y ENTORNO
 echo ==============================================================================
 echo.
 
+set "FINAL_RC=0"
+
 where python.exe >nul 2>nul
 if %ERRORLEVEL% equ 0 (
-    python.exe "%~dp0python\hardware_diag.py"
+    if exist "%~dp0python\hardware_diag.py" (
+        python.exe "%~dp0python\hardware_diag.py" %*
+        if errorlevel 1 set "FINAL_RC=%ERRORLEVEL%"
+    ) else (
+        echo [-] Error: No se encontro "%~dp0python\hardware_diag.py"
+        set "FINAL_RC=2"
+    )
 ) else (
     echo [!] Python no detectado en PATH.
 )
@@ -21,7 +29,14 @@ if %ERRORLEVEL% equ 0 (
 echo.
 where node.exe >nul 2>nul
 if %ERRORLEVEL% equ 0 (
-    node.exe "%~dp0node\diagnose_node_env.js"
+    if exist "%~dp0node\diagnose_node_env.js" (
+        rem Si se pasa --export-json, solo hardware_diag.py escribe en esa ruta para no sobrescribirla.
+        node.exe "%~dp0node\diagnose_node_env.js"
+        if errorlevel 1 if "%FINAL_RC%"=="0" set "FINAL_RC=%ERRORLEVEL%"
+    ) else (
+        echo [-] Error: No se encontro "%~dp0node\diagnose_node_env.js"
+        if "%FINAL_RC%"=="0" set "FINAL_RC=2"
+    )
 ) else (
     echo [!] Node.js no detectado en PATH.
 )
@@ -30,4 +45,4 @@ echo.
 if "%~1"=="" (
     if not defined TECNICOPC_NO_PAUSE pause
 )
-exit /b 0
+exit /b %FINAL_RC%

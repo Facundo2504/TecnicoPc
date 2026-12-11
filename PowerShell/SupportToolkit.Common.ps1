@@ -151,7 +151,9 @@ function Invoke-SupportToolkitElevation {
         [Parameter(Mandatory = $true)][string]$Action,
         [switch]$Force,
         [switch]$NonInteractive,
-        [string]$LogRoot
+        [string]$LogRoot,
+        [switch]$PrepareOnly,
+        [string]$DockerBackend
     )
 
     $powerShellPath = Get-SupportToolkitPowerShellPath
@@ -166,6 +168,8 @@ function Invoke-SupportToolkitElevation {
     if ($Force) { $arguments += '-Force' }
     if ($NonInteractive) { $arguments += '-NonInteractive' }
     if ($LogRoot) { $arguments += @('-LogRoot', $LogRoot) }
+    if ($PrepareOnly) { $arguments += '-PrepareOnly' }
+    if ($DockerBackend) { $arguments += @('-DockerBackend', $DockerBackend) }
 
     try {
         $startInfo = New-Object Diagnostics.ProcessStartInfo
@@ -397,7 +401,8 @@ function Invoke-SupportToolkitNativeProcess {
         [Parameter(Mandatory = $true)][string]$Name,
         [Parameter(Mandatory = $true)][string]$FilePath,
         [string[]]$ArgumentList = @(),
-        [int[]]$SuccessExitCodes = @(0)
+        [int[]]$SuccessExitCodes = @(0),
+        [Text.Encoding]$StandardOutputEncoding = $null
     )
 
     $resolvedCommand = Get-Command $FilePath -ErrorAction SilentlyContinue
@@ -436,6 +441,10 @@ function Invoke-SupportToolkitNativeProcess {
         $startInfo.CreateNoWindow = $true
         $startInfo.RedirectStandardOutput = $true
         $startInfo.RedirectStandardError = $true
+        if ($null -ne $StandardOutputEncoding) {
+            $startInfo.StandardOutputEncoding = $StandardOutputEncoding
+            $startInfo.StandardErrorEncoding = $StandardOutputEncoding
+        }
         $process = New-Object Diagnostics.Process
         $process.StartInfo = $startInfo
         if (-not $process.Start()) { throw 'El proceso no pudo iniciarse.' }

@@ -13,7 +13,7 @@ Herramientas avanzadas de grado industrial para la gestión, optimización, diag
 | **`3_actualizar_nodejs.bat`** | Verificador de versión Node.js, auto-actualización vía Winget, configuración de Corepack/PNPM y auditoría. | `node/manage_node_env.js` | Doble clic (auto-update), `--check`, `--audit-only`. |
 | **`4_diagnostico_entorno.bat`** | Diagnóstico unificado de Hardware (CPU AVX, RAM, GPU CUDA, BLAS/LAPACK, V8 Heap). | `hardware_diag.py` & `diagnose_node_env.js` | Doble clic, exportación JSON con `--export-json`. |
 | **`5_benchmark_rendimiento.bat`** | Suite de micro-benchmarks comparativos (Polars vs DuckDB vs Pandas vs NumPy y Node TypedArrays). | `benchmark_engine.py` & `benchmark_node_data.js` | Doble clic, `--quick`, `--full`. |
-| **`powershell/Invoke-DataScienceToolkit.ps1`** | Módulo de automatización y orquestación para pipelines CI/CD y administración Windows. | PowerShell 5.1 | `-Action [Diagnose\|UpdatePython\|InstallDataScience\|UpdateNode\|Benchmark\|All]`. |
+| **`powershell/Invoke-DataScienceToolkit.ps1`** | Módulo de automatización y orquestación para pipelines CI/CD y administración Windows. | PowerShell 5.1 | `-Action [Diagnose\|UpdatePython\|InstallDataScience\|UpdateNode\|Benchmark\|DockerCheck\|DockerSetup\|All]`. |
 
 ---
 

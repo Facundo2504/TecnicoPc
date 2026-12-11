@@ -25,7 +25,7 @@ TecnicoPc/
 ├── Scripts/
 │   ├── _run-toolkit.bat      # lanzador compartido de acciones core
 │   ├── 00-admin-check.bat    # helper compatible de chequeo manual
-│   ├── 01..15-*.bat          # operaciones específicas
+│   ├── 01..17-*.bat          # operaciones específicas (incluye Docker)
 │   ├── 99-full-safe-repair.bat
 │   └── Guia.md               # índice breve hacia documentación canónica
 ├── Tests/

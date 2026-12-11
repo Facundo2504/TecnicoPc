@@ -1,5 +1,5 @@
 @echo off
-setlocal DisableDelayedExpansion
+setlocal EnableExtensions DisableDelayedExpansion
 chcp 65001 >nul
 
 rem ==============================================================================
@@ -13,11 +13,20 @@ if %ERRORLEVEL% neq 0 (
     where winget.exe >nul 2>nul
     if %ERRORLEVEL% equ 0 (
         winget.exe install OpenJS.NodeJS -e --accept-package-agreements --accept-source-agreements
+        set "EXIT_CODE=%ERRORLEVEL%"
+        if not "%EXIT_CODE%"=="0" (
+            echo [-] Winget finalizo con codigo %EXIT_CODE%.
+            if "%~1"=="" if not defined TECNICOPC_NO_PAUSE pause
+            exit /b %EXIT_CODE%
+        )
+        echo [+] Node.js instalado. Reinicie la terminal para actualizar PATH y volver a ejecutar este script.
+        if "%~1"=="" if not defined TECNICOPC_NO_PAUSE pause
+        exit /b 0
     ) else (
         echo [-] Winget no disponible. Por favor instale Node.js manualmente desde https://nodejs.org/
+        if "%~1"=="" if not defined TECNICOPC_NO_PAUSE pause
+        exit /b 1
     )
-    if "%~1"=="" pause
-    exit /b 0
 )
 
 set "NODE_SCRIPT=%~dp0node\manage_node_env.js"

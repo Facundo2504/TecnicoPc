@@ -11,10 +11,13 @@ optimizar el rendimiento en cargas analíticas masivas (NumPy, Polars, DuckDB, P
 from __future__ import annotations
 
 import argparse
+import contextlib
 import ctypes
+import io
 import json
 import os
 import platform
+import shutil
 import subprocess
 import sys
 from datetime import datetime, timezone
@@ -95,9 +98,11 @@ def detect_cpu_features() -> Dict[str, Any]:
             if proc.returncode == 0 and proc.stdout.strip():
                 data = json.loads(proc.stdout)
                 if isinstance(data, dict):
-                    cpu_info["processor_name"] = data.get("Name", cpu_info["processor_name"]).strip()
-                    cpu_info["physical_cores"] = data.get("NumberOfCores", cpu_info["physical_cores"])
-                    cpu_info["logical_cores"] = data.get("NumberOfLogicalProcessors", cpu_info["logical_cores"])
+                    raw_name = data.get("Name")
+                    if isinstance(raw_name, str) and raw_name.strip():
+                        cpu_info["processor_name"] = raw_name.strip()
+                    cpu_info["physical_cores"] = data.get("NumberOfCores", cpu_info["physical_cores"]) or cpu_info["physical_cores"]
+                    cpu_info["logical_cores"] = data.get("NumberOfLogicalProcessors", cpu_info["logical_cores"]) or cpu_info["logical_cores"]
         except Exception:
             pass
 
@@ -138,33 +143,44 @@ def detect_gpu_acceleration() -> Dict[str, Any]:
     }
 
     # Intento 1: Detección vía nvidia-smi CLI
-    try:
-        query_cmd = [
-            "nvidia-smi",
-            "--query-gpu=name,memory.total,memory.free,memory.used,driver_version,pstate,temperature.gpu",
-            "--format=csv,noheader,nounits",
-        ]
-        res = subprocess.run(query_cmd, capture_output=True, text=True, timeout=5)
-        if res.returncode == 0 and res.stdout.strip():
-            lines = [line.strip() for line in res.stdout.strip().splitlines() if line.strip()]
-            gpu_data["nvidia_gpu_detected"] = True
-            for idx, line in enumerate(lines):
-                parts = [p.strip() for p in line.split(",")]
-                if len(parts) >= 5:
-                    gpu_data["devices"].append({
-                        "index": idx,
-                        "name": parts[0],
-                        "total_vram_mb": float(parts[1]),
-                        "free_vram_mb": float(parts[2]),
-                        "used_vram_mb": float(parts[3]),
-                        "driver_version": parts[4],
-                        "pstate": parts[5] if len(parts) > 5 else "N/A",
-                        "temperature_c": float(parts[6]) if len(parts) > 6 and parts[6].replace(".", "", 1).isdigit() else None,
-                    })
-                    if not gpu_data["driver_version"]:
-                        gpu_data["driver_version"] = parts[4]
-    except (FileNotFoundError, subprocess.SubprocessError, Exception):
-        pass
+    nvidia_smi_exe = shutil.which("nvidia-smi")
+    if not nvidia_smi_exe and sys.platform == "win32":
+        for candidate in (
+            Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / "nvidia-smi.exe",
+            Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "NVIDIA Corporation" / "NVSMI" / "nvidia-smi.exe",
+        ):
+            if candidate.exists():
+                nvidia_smi_exe = str(candidate)
+                break
+
+    if nvidia_smi_exe:
+        try:
+            query_cmd = [
+                nvidia_smi_exe,
+                "--query-gpu=name,memory.total,memory.free,memory.used,driver_version,pstate,temperature.gpu",
+                "--format=csv,noheader,nounits",
+            ]
+            res = subprocess.run(query_cmd, capture_output=True, text=True, timeout=5)
+            if res.returncode == 0 and res.stdout.strip():
+                lines = [line.strip() for line in res.stdout.strip().splitlines() if line.strip()]
+                gpu_data["nvidia_gpu_detected"] = True
+                for idx, line in enumerate(lines):
+                    parts = [p.strip() for p in line.split(",")]
+                    if len(parts) >= 5:
+                        gpu_data["devices"].append({
+                            "index": idx,
+                            "name": parts[0],
+                            "total_vram_mb": float(parts[1]),
+                            "free_vram_mb": float(parts[2]),
+                            "used_vram_mb": float(parts[3]),
+                            "driver_version": parts[4],
+                            "pstate": parts[5] if len(parts) > 5 else "N/A",
+                            "temperature_c": float(parts[6]) if len(parts) > 6 and parts[6].replace(".", "", 1).isdigit() else None,
+                        })
+                        if not gpu_data["driver_version"]:
+                            gpu_data["driver_version"] = parts[4]
+        except (FileNotFoundError, subprocess.SubprocessError, Exception):
+            pass
 
     # Intento 2: Detección vía PyTorch si ya está instalado en el entorno
     try:
@@ -207,10 +223,22 @@ def detect_blas_lapack() -> Dict[str, Any]:
         blas_info["numpy_installed"] = True
         blas_info["numpy_version"] = np.__version__
 
-        # Introspección de configuración BLAS
+        # Introspección de configuración BLAS sin contaminar stdout
         config_dict = getattr(np, "__config__", None)
         if config_dict:
-            config_str = str(getattr(config_dict, "show", lambda: "")()) or str(config_dict)
+            config_str = ""
+            show_fn = getattr(config_dict, "show", None)
+            if callable(show_fn):
+                try:
+                    config_obj = show_fn(mode="dicts")
+                    config_str = json.dumps(config_obj, default=str)
+                except TypeError:
+                    buf = io.StringIO()
+                    with contextlib.redirect_stdout(buf):
+                        ret = show_fn()
+                    config_str = buf.getvalue() or (str(ret) if ret is not None else "")
+            if not config_str:
+                config_str = str(config_dict)
             if "mkl" in config_str.lower():
                 blas_info["blas_library"] = "Intel MKL"
             elif "openblas" in config_str.lower():

@@ -89,7 +89,7 @@ function benchmarkJsonSerialization(items) {
   const t0 = process.hrtime.bigint();
   const jsonStr = JSON.stringify(items);
   const t1 = process.hrtime.bigint();
-  const parsed = JSON.parse(jsonStr);
+  JSON.parse(jsonStr);
   const t2 = process.hrtime.bigint();
 
   const stringifySec = Number(t1 - t0) / 1e9;
@@ -105,7 +105,23 @@ function benchmarkJsonSerialization(items) {
 }
 
 function main() {
-  const count = 500000;
+  const args = process.argv.slice(2);
+  let count = 500000;
+  if (args.includes('--quick')) {
+    count = 200000;
+  } else if (args.includes('--full')) {
+    count = 1500000;
+  }
+  const rowsIdx = args.indexOf('--rows');
+  if (rowsIdx !== -1 && args[rowsIdx + 1]) {
+    const parsedRows = parseInt(args[rowsIdx + 1], 10);
+    if (!Number.isNaN(parsedRows) && parsedRows > 0) {
+      count = parsedRows;
+    }
+  }
+  const jsonIdx = args.indexOf('--export-json');
+  const exportPath = jsonIdx !== -1 && args[jsonIdx + 1] ? args[jsonIdx + 1] : null;
+
   console.log('='.repeat(75));
   console.log(' TECNICOPC - BENCHMARK DE PROCESAMIENTO DE DATOS EN NODE.JS');
   console.log('='.repeat(75));
@@ -128,6 +144,22 @@ function main() {
   const js = benchmarkJsonSerialization(items);
   console.log(`    -> Tamaño JSON: ${js.sizeMB} MB | Stringify: ${js.stringifySec}s | Parse: ${js.parseSec}s`);
   console.log(`    -> Throughput Global: ${js.throughputMBs} MB/s`);
+
+  if (exportPath) {
+    const resolvedOut = path.resolve(exportPath);
+    const outDir = path.dirname(resolvedOut);
+    fs.mkdirSync(outDir, { recursive: true });
+    const parsedPath = path.parse(resolvedOut);
+    const nodeOut = path.join(outDir, `${parsedPath.name}.node${parsedPath.ext || '.json'}`);
+    fs.writeFileSync(nodeOut, JSON.stringify({
+      timestamp_utc: new Date().toISOString(),
+      num_rows: count,
+      map_reduce: mr,
+      typed_arrays: ta,
+      json_serialization: js
+    }, null, 2), 'utf-8');
+    console.log(`\n[+] Reporte Node.js exportado a: ${nodeOut}`);
+  }
 
   console.log('\n' + '='.repeat(75));
   console.log(' RESUMEN: Node.js V8 demostró alta capacidad de throughput para streams de datos.');

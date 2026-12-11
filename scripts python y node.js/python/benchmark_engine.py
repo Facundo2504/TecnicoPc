@@ -24,7 +24,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 
 def measure_execution_time(func: Callable[[], Any], iterations: int = 3) -> Tuple[float, Any]:
-    """Mide el tiempo promedio de ejecución descartando el recolector de basura."""
+    """Mide el mejor tiempo de ejecución (mínimo de N iteraciones) aislando el recolector de basura."""
     times = []
     result = None
     for _ in range(iterations):
@@ -147,46 +147,49 @@ def benchmark_duckdb(data: Dict[str, List[Any]], num_rows: int) -> Dict[str, Any
     print(f"[*] Benchmark DuckDB SQL ({num_rows:,} filas)...")
     con = duckdb.connect(database=":memory:")
 
-    # Cargar datos en tabla
     try:
-        con.execute("CREATE TABLE dataset (id BIGINT, category VARCHAR, region VARCHAR, amount DOUBLE, quantity BIGINT)")
-        # Inserción eficiente
+        # Cargar datos en tabla (CREATE OR REPLACE evita multiplicar filas entre iteraciones)
         if pa:
             arrow_table = pa.Table.from_pydict(data)
-            t_create, _ = measure_execution_time(lambda: con.execute("INSERT INTO dataset SELECT * FROM arrow_table"))
+            t_create, _ = measure_execution_time(
+                lambda: con.execute("CREATE OR REPLACE TABLE dataset AS SELECT * FROM arrow_table")
+            )
         else:
-            # Fallback
             import pandas as pd
             pdf = pd.DataFrame(data)
-            t_create, _ = measure_execution_time(lambda: con.execute("INSERT INTO dataset SELECT * FROM pdf"))
+            t_create, _ = measure_execution_time(
+                lambda: con.execute("CREATE OR REPLACE TABLE dataset AS SELECT * FROM pdf")
+            )
+
+        # Filtrado SQL
+        t_filter, _ = measure_execution_time(
+            lambda: con.execute("SELECT id, amount, region FROM dataset WHERE amount > 2500.0 AND category = 'TECH'").fetchall()
+        )
+
+        # GroupBy SQL
+        t_groupby, _ = measure_execution_time(
+            lambda: con.execute("""
+                SELECT category, region, SUM(amount) AS total_amount, AVG(amount) AS avg_amount, SUM(quantity) AS total_qty, COUNT(*) AS cnt
+                FROM dataset GROUP BY category, region
+            """).fetchall()
+        )
+
+        # Ordenamiento SQL
+        t_sort, _ = measure_execution_time(
+            lambda: con.execute("SELECT * FROM dataset ORDER BY category ASC, amount DESC").fetchall()
+        )
     except Exception as e:
         return {"status": "FAIL", "reason": str(e)}
-
-    # Filtrado SQL
-    t_filter, _ = measure_execution_time(
-        lambda: con.execute("SELECT id, amount, region FROM dataset WHERE amount > 2500.0 AND category = 'TECH'").fetchall()
-    )
-
-    # GroupBy SQL
-    t_groupby, _ = measure_execution_time(
-        lambda: con.execute("""
-            SELECT category, region, SUM(amount) AS total_amount, AVG(amount) AS avg_amount, SUM(quantity) AS total_qty, COUNT(*) AS cnt
-            FROM dataset GROUP BY category, region
-        """).fetchall()
-    )
-
-    # Ordenamiento SQL
-    t_sort, _ = measure_execution_time(
-        lambda: con.execute("SELECT * FROM dataset ORDER BY category ASC, amount DESC").fetchall()
-    )
+    finally:
+        con.close()
 
     return {
         "status": "SUCCESS",
         "ingest_sec": round(t_create, 4),
         "filter_sec": round(t_filter, 4),
-        "filter_throughput_rows_sec": int(num_rows / t_filter),
+        "filter_throughput_rows_sec": int(num_rows / max(t_filter, 1e-9)),
         "groupby_sec": round(t_groupby, 4),
-        "groupby_throughput_rows_sec": int(num_rows / t_groupby),
+        "groupby_throughput_rows_sec": int(num_rows / max(t_groupby, 1e-9)),
         "sort_sec": round(t_sort, 4),
         "total_pipeline_sec": round(t_create + t_filter + t_groupby + t_sort, 4),
     }

@@ -6,7 +6,9 @@ param(
     [switch]$Force,
     [switch]$NonInteractive,
     [switch]$Elevated,
-    [string]$LogRoot
+    [string]$LogRoot,
+    [switch]$PrepareOnly,
+    [ValidateSet('WSL2', 'HyperV')][string]$DockerBackend = 'WSL2'
 )
 
 Set-StrictMode -Version 2.0
@@ -24,7 +26,8 @@ $validActions = @(
     'SystemInfo', 'HealthReport', 'DiskCheckReadOnly', 'SfcVerify', 'DismScan',
     'SfcRepair', 'DismRestoreHealth', 'WindowsUpdateRepair', 'DefenderScan',
     'TempCleanSafe', 'StartupDiagnostics', 'EventLogExport',
-    'DiskRepairScheduled', 'RamTest', 'FullSafeRepair'
+    'DiskRepairScheduled', 'RamTest', 'FullSafeRepair',
+    'DockerCheck', 'DockerSetup'
 )
 
 if ($validActions -notcontains $Action) {
@@ -47,7 +50,7 @@ catch {
 $adminActions = @(
     'DiskCheckReadOnly', 'SfcVerify', 'DismScan', 'SfcRepair', 'DismRestoreHealth',
     'WindowsUpdateRepair', 'DefenderScan', 'EventLogExport',
-    'DiskRepairScheduled', 'FullSafeRepair'
+    'DiskRepairScheduled', 'FullSafeRepair', 'DockerSetup'
 )
 
 if (($adminActions -contains $Action) -and -not (Test-SupportToolkitAdministrator)) {
@@ -57,7 +60,7 @@ if (($adminActions -contains $Action) -and -not (Test-SupportToolkitAdministrato
     }
 
     Write-Host '[INFO] Se solicitara elevacion mediante UAC.' -ForegroundColor Cyan
-    $elevationCode = Invoke-SupportToolkitElevation -ScriptPath $PSCommandPath -Action $Action -Force:$Force -NonInteractive:$NonInteractive -LogRoot $LogRoot
+    $elevationCode = Invoke-SupportToolkitElevation -ScriptPath $PSCommandPath -Action $Action -Force:$Force -NonInteractive:$NonInteractive -LogRoot $LogRoot -PrepareOnly:$PrepareOnly -DockerBackend $DockerBackend
     exit $elevationCode
 }
 
@@ -334,7 +337,7 @@ function Set-SupportToolkitRestartPending {
 
 function Invoke-SfcVerifyAction {
     param($Session)
-    $step = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly' -FilePath (Join-Path $script:ToolkitSystemDirectory 'sfc.exe') -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010)
+    $step = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly' -FilePath (Join-Path $script:ToolkitSystemDirectory 'sfc.exe') -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
     $outcome = Set-SupportToolkitStepOutcome -Session $Session -Step $step -Outcome (Get-SfcOutcome -Step $step -Mode Verify)
     if (Test-SupportToolkitMissingExecutable $step) { return $exitCodes.InvalidRequest }
     if (Set-SupportToolkitRestartPending -Session $Session -Step $step -Message 'SFC VerifyOnly requiere reinicio; el diagnostico queda pendiente de verificacion.' -Recommendation 'Reinicie de manera controlada y repita SFC VerifyOnly en una nueva sesion.') {
@@ -375,7 +378,7 @@ function Invoke-SfcRepairAction {
 
     $sfcPath = Join-Path $script:ToolkitSystemDirectory 'sfc.exe'
     Write-SupportToolkitMessage -Session $Session -Level INFO -Message 'Prediagnostico obligatorio: SFC VerifyOnly.'
-    $diagnostic = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly pre-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010)
+    $diagnostic = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly pre-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
     $diagnosticOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $diagnostic -Outcome (Get-SfcOutcome -Step $diagnostic -Mode Verify)
     if (Test-SupportToolkitMissingExecutable $diagnostic) { return $exitCodes.InvalidRequest }
     if (Set-SupportToolkitRestartPending -Session $Session -Step $diagnostic -Message 'El prediagnostico SFC requiere reinicio; no se inicia una reparacion antes de estabilizar el sistema.' -Recommendation 'Reinicie de manera controlada y repita SFC Repair para obtener un prediagnostico nuevo.') {
@@ -402,7 +405,7 @@ function Invoke-SfcRepairAction {
         [void](Add-SupportToolkitStepResult -Session $Session -Name 'SFC ScanNow' -Status Cancelled -ExitCode $exitCodes.Cancelled -Message 'Cancelado por el operador.')
         return $exitCodes.Cancelled
     }
-    $step = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC ScanNow' -FilePath $sfcPath -ArgumentList @('/scannow') -SuccessExitCodes @(0, 3010)
+    $step = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC ScanNow' -FilePath $sfcPath -ArgumentList @('/scannow') -SuccessExitCodes @(0, 3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
     $outcome = Set-SupportToolkitStepOutcome -Session $Session -Step $step -Outcome (Get-SfcOutcome -Step $step -Mode Repair)
     if (Test-SupportToolkitMissingExecutable $step) { return $exitCodes.InvalidRequest }
     if ($step.ExitCode -eq 3010) {
@@ -415,7 +418,7 @@ function Invoke-SfcRepairAction {
     }
     $repairCode = Get-SupportToolkitOutcomeExitCode $outcome
     if ($repairCode -eq $exitCodes.Failure) { return $repairCode }
-    $verify = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010)
+    $verify = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0, 3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
     $verifyOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $verify -Outcome (Get-SfcOutcome -Step $verify -Mode Verify)
     if (Test-SupportToolkitMissingExecutable $verify) { return $exitCodes.InvalidRequest }
     if ($verify.ExitCode -eq 3010) {
@@ -1025,7 +1028,11 @@ function Get-SupportToolkitStepText {
     foreach ($path in @($Step.StdOutPath, $Step.StdErrPath)) {
         if ($path -and (Test-Path -LiteralPath $path -PathType Leaf)) {
             # Common.ps1 persiste stdout/stderr como UTF-8 sin BOM; WinPS 5.1 requiere Encoding explicito.
-            try { $parts.Add((Get-Content -LiteralPath $path -Raw -Encoding UTF8 -ErrorAction Stop)) } catch { }
+            try {
+                $rawText = Get-Content -LiteralPath $path -Raw -Encoding UTF8 -ErrorAction Stop
+                if ($null -ne $rawText) { $parts.Add(($rawText -replace "`0", '')) }
+            }
+            catch { }
         }
     }
     return ($parts -join "`n")
@@ -1133,7 +1140,7 @@ function Invoke-FullSafeRepairAction {
     $chkdsk = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Diagnostico CHKDSK solo lectura' -FilePath (Join-Path $script:ToolkitSystemDirectory 'chkdsk.exe') -ArgumentList @($script:ToolkitSystemVolume) -SuccessExitCodes @(0,1,2)
     $chkdskCode = Set-SupportToolkitChkdskOutcome -Session $Session -Step $chkdsk
     $sfcPath = Join-Path $script:ToolkitSystemDirectory 'sfc.exe'
-    $sfcVerify = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Diagnostico SFC VerifyOnly' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010)
+    $sfcVerify = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Diagnostico SFC VerifyOnly' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
     $sfcOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $sfcVerify -Outcome (Get-SfcOutcome -Step $sfcVerify -Mode Verify)
     if (Test-SupportToolkitMissingExecutable $sfcVerify) { return $exitCodes.InvalidRequest }
     if (Set-SupportToolkitRestartPending -Session $Session -Step $sfcVerify -Message 'SFC VerifyOnly requiere reinicio; FullSafe detiene el diagnostico de componentes.' -Recommendation 'Reinicie y ejecute una nueva sesion FullSafeRepair para verificar DISM/SFC.') {
@@ -1232,7 +1239,7 @@ function Invoke-FullSafeRepairAction {
 
     if ($dismNeedsRepair -and -not $sfcNeedsRepair) {
         Write-SupportToolkitMessage -Session $Session -Level INFO -Message 'SFC estaba Clean; se repite VerifyOnly despues de reparar el almacen.'
-        $sfcAfterDism = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-DISM' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010)
+        $sfcAfterDism = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-DISM' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
         $sfcAfterDismOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $sfcAfterDism -Outcome (Get-SfcOutcome -Step $sfcAfterDism -Mode Verify)
         if (Test-SupportToolkitMissingExecutable $sfcAfterDism) { return $exitCodes.InvalidRequest }
         if (Set-SupportToolkitRestartPending -Session $Session -Step $sfcAfterDism -Message 'SFC VerifyOnly post-DISM requiere reinicio; la postcondicion queda pendiente.' -Recommendation 'Reinicie y ejecute una nueva sesion FullSafeRepair para verificar SFC.') {
@@ -1255,7 +1262,7 @@ function Invoke-FullSafeRepairAction {
     $sfcPostOutcome = $null
     if ($sfcNeedsRepair) {
         Write-SupportToolkitMessage -Session $Session -Level INFO -Message 'Fase 3: SFC ScanNow y VerifyOnly post-reparacion.'
-        $sfcRepair = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Reparacion SFC ScanNow' -FilePath $sfcPath -ArgumentList @('/scannow') -SuccessExitCodes @(0,3010)
+        $sfcRepair = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Reparacion SFC ScanNow' -FilePath $sfcPath -ArgumentList @('/scannow') -SuccessExitCodes @(0,3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
         $sfcRepairOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $sfcRepair -Outcome (Get-SfcOutcome -Step $sfcRepair -Mode Repair)
         if (Test-SupportToolkitMissingExecutable $sfcRepair) { return $exitCodes.InvalidRequest }
         if (Set-SupportToolkitRestartPending -Session $Session -Step $sfcRepair -Message 'SFC requiere reinicio; el outcome queda pendiente de verificacion posterior.' -Recommendation 'Reinicie y ejecute una nueva sesion FullSafeRepair para verificar SFC.') {
@@ -1265,7 +1272,7 @@ function Invoke-FullSafeRepairAction {
         if ($sfcRepairOutcome.State -in @('Failed','Unrepairable')) { return $exitCodes.Failure }
         [void]$repairOutcomes.Add($sfcRepairOutcome)
 
-        $sfcPost = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010)
+        $sfcPost = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'SFC VerifyOnly post-reparacion' -FilePath $sfcPath -ArgumentList @('/verifyonly') -SuccessExitCodes @(0,3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
         $sfcPostOutcome = Set-SupportToolkitStepOutcome -Session $Session -Step $sfcPost -Outcome (Get-SfcOutcome -Step $sfcPost -Mode Verify)
         if (Test-SupportToolkitMissingExecutable $sfcPost) { return $exitCodes.InvalidRequest }
         if (Set-SupportToolkitRestartPending -Session $Session -Step $sfcPost -Message 'La postcondicion SFC requiere reinicio; su verificacion queda pendiente.' -Recommendation 'Reinicie y ejecute una nueva sesion FullSafeRepair para verificar SFC.') {
@@ -1293,6 +1300,435 @@ function Invoke-FullSafeRepairAction {
     if ($contextIncomplete) { return $exitCodes.PartialSuccess }
     return $exitCodes.Success
 }
+function Get-SupportToolkitWingetPath {
+    [CmdletBinding()]
+    param()
+
+    $localAppData = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
+    if (-not [string]::IsNullOrWhiteSpace($localAppData)) {
+        $windowsAppsWinget = Join-Path $localAppData 'Microsoft\WindowsApps\winget.exe'
+        if (Test-Path -LiteralPath $windowsAppsWinget -PathType Leaf) {
+            return $windowsAppsWinget
+        }
+    }
+
+    $cmd = Get-Command 'winget.exe' -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source -and (Test-Path -LiteralPath $cmd.Source -PathType Leaf)) {
+        return $cmd.Source
+    }
+    return $null
+}
+
+function Get-SupportToolkitDockerPaths {
+    [CmdletBinding()]
+    param()
+
+    $programFiles = [Environment]::GetFolderPath([Environment+SpecialFolder]::ProgramFiles)
+    $dockerCli = $null
+    $cmd = Get-Command 'docker.exe' -ErrorAction SilentlyContinue
+    if ($cmd -and $cmd.Source -and (Test-Path -LiteralPath $cmd.Source -PathType Leaf)) {
+        $dockerCli = $cmd.Source
+    }
+    elseif (-not [string]::IsNullOrWhiteSpace($programFiles)) {
+        $defaultCli = Join-Path $programFiles 'Docker\Docker\resources\bin\docker.exe'
+        if (Test-Path -LiteralPath $defaultCli -PathType Leaf) {
+            $dockerCli = $defaultCli
+        }
+    }
+
+    $dockerDesktop = $null
+    if (-not [string]::IsNullOrWhiteSpace($programFiles)) {
+        $defaultDesktop = Join-Path $programFiles 'Docker\Docker\Docker Desktop.exe'
+        if (Test-Path -LiteralPath $defaultDesktop -PathType Leaf) {
+            $dockerDesktop = $defaultDesktop
+        }
+    }
+
+    return [pscustomobject]@{
+        DockerCliPath     = $dockerCli
+        DockerDesktopPath = $dockerDesktop
+        IsInstalled       = ($null -ne $dockerCli -or $null -ne $dockerDesktop)
+    }
+}
+
+function Get-DockerFeatureStates {
+    [CmdletBinding()]
+    param()
+
+    $targetNames = @(
+        'Microsoft-Windows-Subsystem-Linux',
+        'VirtualMachinePlatform',
+        'Microsoft-Hyper-V',
+        'Containers'
+    )
+    $states = [ordered]@{}
+    foreach ($name in $targetNames) {
+        $states[$name] = 'Absent'
+    }
+
+    $features = @(Get-CimInstance -ClassName Win32_OptionalFeature -ErrorAction Stop | Where-Object { $targetNames -contains $_.Name })
+    foreach ($feature in $features) {
+        $label = switch ([int]$feature.InstallState) {
+            1 { 'Enabled' }
+            2 { 'Disabled' }
+            3 { 'Absent' }
+            default { 'Unknown' }
+        }
+        $states[$feature.Name] = $label
+    }
+    return $states
+}
+
+function Get-DockerPrerequisiteReport {
+    [CmdletBinding()]
+    param(
+        [Parameter(Mandatory = $true)]$Session,
+        [ValidateSet('WSL2', 'HyperV')][string]$Backend = 'WSL2'
+    )
+
+    $osResult = Add-PowerShellStep -Session $Session -Name 'Docker: inspeccionar SO y compilacion' -ScriptBlock {
+        $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+        $build = 0
+        [void][int]::TryParse([string]$os.BuildNumber, [ref]$build)
+        [pscustomobject]@{
+            Caption        = $os.Caption
+            Version        = $os.Version
+            BuildNumber    = $build
+            Is64Bit        = [Environment]::Is64BitOperatingSystem
+            IsHomeEdition  = ($os.Caption -match '(?i)\bHome\b')
+        }
+    }
+
+    $hwResult = Add-PowerShellStep -Session $Session -Name 'Docker: inspeccionar CPU, virtualizacion y RAM' -ScriptBlock {
+        $cs = Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop
+        $cpu = Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop | Select-Object -First 1
+        $ramGb = if ($cs.TotalPhysicalMemory) { [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 2) } else { 0 }
+        [pscustomobject]@{
+            ProcessorName                       = $cpu.Name
+            HypervisorPresent                   = [bool]$cs.HypervisorPresent
+            VirtualizationFirmwareEnabled       = $cpu.VirtualizationFirmwareEnabled
+            SecondLevelAddressTranslation       = $cpu.SecondLevelAddressTranslationExtensions
+            TotalRamGB                          = $ramGb
+        }
+    }
+
+    $diskResult = Add-PowerShellStep -Session $Session -Name 'Docker: inspeccionar espacio libre en volumen del sistema' -ScriptBlock {
+        $deviceId = $script:ToolkitSystemVolume.Replace("'", "''")
+        $disk = Get-CimInstance -ClassName Win32_LogicalDisk -Filter ("DeviceID='{0}'" -f $deviceId) -ErrorAction Stop
+        $freeGb = if ($disk -and $disk.FreeSpace) { [Math]::Round(($disk.FreeSpace / 1GB), 2) } else { 0 }
+        [pscustomobject]@{
+            DeviceID    = $script:ToolkitSystemVolume
+            FreeSpaceGB = $freeGb
+        }
+    }
+
+    $featuresResult = Add-PowerShellStep -Session $Session -Name 'Docker: inspeccionar caracteristicas de Windows' -ScriptBlock {
+        Get-DockerFeatureStates
+    }
+
+    $rebootResult = Add-PowerShellStep -Session $Session -Name 'Docker: verificar reinicio pendiente' -ScriptBlock {
+        Test-PendingReboot
+    }
+
+    $wslExe = Join-Path $script:ToolkitSystemDirectory 'wsl.exe'
+    $wslAvailable = Test-Path -LiteralPath $wslExe -PathType Leaf
+    $wslStatusCode = $null
+    $wslStatusText = ''
+    if ($wslAvailable) {
+        $wslStep = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Docker: consultar estado WSL' -FilePath $wslExe -ArgumentList @('--status') -SuccessExitCodes @(0, 50) -StandardOutputEncoding ([Text.Encoding]::Unicode)
+        $wslStatusCode = [int]$wslStep.ExitCode
+        $wslStatusText = Get-SupportToolkitStepText -Step $wslStep
+    }
+
+    $wingetPath = Get-SupportToolkitWingetPath
+    $dockerPaths = Get-SupportToolkitDockerPaths
+    $dockerService = Get-Service -Name 'com.docker.service' -ErrorAction SilentlyContinue
+    $dockerUsersGroup = Get-CimInstance -ClassName Win32_Group -Filter "LocalAccount=True AND Name='docker-users'" -ErrorAction SilentlyContinue
+
+    $blockers = New-Object Collections.Generic.List[string]
+    $pendingPrep = New-Object Collections.Generic.List[string]
+    $warnings = New-Object Collections.Generic.List[string]
+
+    $osData = $osResult.Data
+    $hwData = $hwResult.Data
+    $diskData = $diskResult.Data
+    $features = $featuresResult.Data
+    $rebootData = $rebootResult.Data
+
+    if (-not $osResult.Succeeded -or -not $hwResult.Succeeded -or -not $diskResult.Succeeded -or -not $featuresResult.Succeeded -or -not $rebootResult.Succeeded) {
+        $blockers.Add('No se pudieron consultar todas las precondiciones de hardware o sistema operativo.')
+    }
+    else {
+        if (-not $osData.Is64Bit) {
+            $blockers.Add('Docker Desktop requiere Windows de 64 bits.')
+        }
+        if ($osData.BuildNumber -lt 19041) {
+            $blockers.Add(("Compilacion de Windows ({0}) inferior a 19041 requerida para WSL2." -f $osData.BuildNumber))
+        }
+        if ($Backend -eq 'HyperV' -and ($osData.IsHomeEdition -or $features['Microsoft-Hyper-V'] -eq 'Absent')) {
+            $blockers.Add('El backend Hyper-V no esta disponible en Windows Home; utilice backend WSL2.')
+        }
+        if (-not $hwData.HypervisorPresent -and $hwData.VirtualizationFirmwareEnabled -eq $false) {
+            $blockers.Add('La virtualizacion por hardware (Intel VT-x / AMD-V / SVM) figura deshabilitada en BIOS/UEFI.')
+        }
+        elseif (-not $hwData.HypervisorPresent -and $null -eq $hwData.VirtualizationFirmwareEnabled) {
+            $warnings.Add('No se pudo confirmar VirtualizationFirmwareEnabled desde CIM; verifique VT-x/AMD-V si falla el arranque de WSL2.')
+        }
+        if ($hwData.TotalRamGB -lt 4) {
+            $blockers.Add(("RAM insuficiente ({0} GB). Docker Desktop requiere al menos 4 GB (8 GB recomendados)." -f $hwData.TotalRamGB))
+        }
+        elseif ($hwData.TotalRamGB -lt 8) {
+            $warnings.Add(("RAM detectada: {0} GB. Se recomiendan 8 GB o mas para ejecutar contenedores comodamente." -f $hwData.TotalRamGB))
+        }
+        if ($diskData.FreeSpaceGB -lt 15) {
+            $blockers.Add(("Espacio libre insuficiente en {0} ({1} GB). Se requieren al menos 15 GB libres." -f $diskData.DeviceID, $diskData.FreeSpaceGB))
+        }
+        elseif ($diskData.FreeSpaceGB -lt 25) {
+            $warnings.Add(("Espacio libre acotado en {0} ({1} GB). Se recomiendan >= 25 GB para imagenes WSL2." -f $diskData.DeviceID, $diskData.FreeSpaceGB))
+        }
+
+        if ($Backend -eq 'WSL2') {
+            if ($features['Microsoft-Windows-Subsystem-Linux'] -ne 'Enabled') {
+                $pendingPrep.Add('Habilitar caracteristica Microsoft-Windows-Subsystem-Linux')
+            }
+            if ($features['VirtualMachinePlatform'] -ne 'Enabled') {
+                $pendingPrep.Add('Habilitar caracteristica VirtualMachinePlatform')
+            }
+            if (-not $wslAvailable) {
+                $blockers.Add('No se encontro wsl.exe en System32.')
+            }
+            elseif ($wslStatusCode -ne 0) {
+                $pendingPrep.Add('Inicializar o actualizar WSL2 (wsl --set-default-version 2 / wsl --update)')
+            }
+        }
+        else {
+            if ($features['Microsoft-Hyper-V'] -ne 'Enabled') {
+                $pendingPrep.Add('Habilitar caracteristica Microsoft-Hyper-V')
+            }
+            if ($features['Containers'] -ne 'Enabled') {
+                $pendingPrep.Add('Habilitar caracteristica Containers')
+            }
+        }
+    }
+
+    if (-not $wingetPath -and -not $dockerPaths.IsInstalled) {
+        $warnings.Add('Winget no detectado; la instalacion futura de Docker Desktop requerira instalador manual o App Installer.')
+    }
+
+    $readinessState = if ($blockers.Count -gt 0) {
+        'UnsupportedOrBlocked'
+    }
+    elseif ($rebootData -and $rebootData.Pending) {
+        'RebootPending'
+    }
+    elseif ($pendingPrep.Count -gt 0) {
+        'NeedsWindowsPreparation'
+    }
+    elseif ($dockerPaths.IsInstalled) {
+        'AlreadyInstalled'
+    }
+    else {
+        'ReadyForDockerInstall'
+    }
+
+    return [pscustomobject]@{
+        Backend            = $Backend
+        ReadinessState     = $readinessState
+        OperatingSystem    = $osData
+        Hardware           = $hwData
+        SystemDrive        = $diskData
+        OptionalFeatures   = $features
+        PendingReboot      = $rebootData
+        WslAvailable       = $wslAvailable
+        WslStatusCode      = $wslStatusCode
+        WslStatusSummary   = $wslStatusText.Trim()
+        WingetPath         = $wingetPath
+        Docker             = $dockerPaths
+        DockerServiceState = $(if ($dockerService) { $dockerService.Status.ToString() } else { 'NotInstalled' })
+        DockerUsersGroup   = ($null -ne $dockerUsersGroup)
+        Blockers           = @($blockers)
+        PendingPreparation = @($pendingPrep)
+        Warnings           = @($warnings)
+    }
+}
+
+function Invoke-DockerCheckAction {
+    param($Session)
+
+    Write-SupportToolkitMessage -Session $Session -Level INFO -Message ("Evaluando prerrequisitos de Docker (backend objetivo: {0})." -f $DockerBackend)
+    $report = Get-DockerPrerequisiteReport -Session $Session -Backend $DockerBackend
+    $artifact = Export-SupportToolkitJson -Session $Session -Name 'docker-prereq-report' -InputObject $report -Depth 8
+    Write-SupportToolkitMessage -Session $Session -Level INFO -Message ("Estado de preparacion para Docker: {0}. Reporte: {1}" -f $report.ReadinessState, $artifact)
+
+    foreach ($blocker in $report.Blockers) {
+        Write-SupportToolkitMessage -Session $Session -Level ERROR -Message ("Bloqueante: {0}" -f $blocker)
+    }
+    foreach ($prep in $report.PendingPreparation) {
+        Write-SupportToolkitMessage -Session $Session -Level WARN -Message ("Pendiente: {0}" -f $prep)
+    }
+    foreach ($warning in $report.Warnings) {
+        Write-SupportToolkitMessage -Session $Session -Level WARN -Message $warning
+    }
+
+    switch ($report.ReadinessState) {
+        'UnsupportedOrBlocked' {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Resuelva los bloqueantes (por ejemplo activar virtualizacion VT-x/AMD-V en BIOS/UEFI o liberar espacio) antes de preparar Docker.'
+            return $exitCodes.InvalidRequest
+        }
+        'RebootPending' {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Existe un reinicio pendiente en Windows. Reinicie de forma controlada y repita 16-docker-prereq-check.bat.'
+            return $exitCodes.RebootRequired
+        }
+        'NeedsWindowsPreparation' {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Ejecute 17-docker-setup.bat -PrepareOnly (o 17-docker-setup.bat para preparar e instalar) desde una sesion con privilegios.'
+            return $exitCodes.PartialSuccess
+        }
+        'ReadyForDockerInstall' {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'El equipo cumple los prerrequisitos. Ejecute 17-docker-setup.bat cuando desee instalar Docker Desktop.'
+            return $exitCodes.Success
+        }
+        default {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Docker ya se encuentra presente en el equipo. Verifique docker --version y la pertenencia al grupo docker-users.'
+            return $exitCodes.Success
+        }
+    }
+}
+
+function Invoke-DockerSetupAction {
+    param($Session)
+
+    Write-SupportToolkitMessage -Session $Session -Level INFO -Message ("Iniciando preparacion de Docker (backend: {0}; PrepareOnly={1})." -f $DockerBackend, [bool]$PrepareOnly)
+    $before = Get-DockerPrerequisiteReport -Session $Session -Backend $DockerBackend
+    [void](Export-SupportToolkitJson -Session $Session -Name 'docker-prereq-before' -InputObject $before -Depth 8)
+
+    if ($before.ReadinessState -eq 'UnsupportedOrBlocked') {
+        foreach ($blocker in $before.Blockers) {
+            Write-SupportToolkitMessage -Session $Session -Level ERROR -Message ("Bloqueante: {0}" -f $blocker)
+        }
+        Add-SupportToolkitRecommendation -Session $Session -Message 'Corrija los requisitos bloqueantes (virtualizacion en BIOS/UEFI, arquitectura, compilacion, RAM o disco) y vuelva a ejecutar.'
+        return $exitCodes.InvalidRequest
+    }
+
+    if ($before.ReadinessState -eq 'RebootPending') {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Preflight reinicio pendiente' -Status Warning -ExitCode $exitCodes.RebootRequired -Message 'Windows tiene un reinicio pendiente previo. Se detiene la preparacion hasta reiniciar.')
+        Add-SupportToolkitRecommendation -Session $Session -Message 'Reinicie el equipo y ejecute nuevamente 17-docker-setup.bat.'
+        return $exitCodes.RebootRequired
+    }
+
+    $requiredFeatures = if ($DockerBackend -eq 'WSL2') {
+        @('Microsoft-Windows-Subsystem-Linux', 'VirtualMachinePlatform')
+    }
+    else {
+        @('Microsoft-Hyper-V', 'Containers')
+    }
+    $missingFeatures = @($requiredFeatures | Where-Object { $before.OptionalFeatures[$_] -ne 'Enabled' })
+
+    if ($missingFeatures.Count -gt 0) {
+        $featureList = $missingFeatures -join ', '
+        if (-not (Confirm-SupportToolkitAction -Session $Session -Prompt ("¿Habilitar caracteristicas de Windows para Docker ({0})?" -f $featureList) -Risk 'Habilitar WSL2/VirtualMachinePlatform o Hyper-V suele requerir un reinicio del equipo antes de instalar Docker.' -Force:$Force -NonInteractive:$NonInteractive)) {
+            [void](Add-SupportToolkitStepResult -Session $Session -Name 'Habilitar caracteristicas Windows' -Status Cancelled -ExitCode $exitCodes.Cancelled -Message 'Cancelado por el operador.')
+            return $exitCodes.Cancelled
+        }
+
+        $dismPath = Join-Path $script:ToolkitSystemDirectory 'Dism.exe'
+        $rebootNeeded = $false
+        foreach ($featureName in $missingFeatures) {
+            $step = Invoke-SupportToolkitNativeProcess -Session $Session -Name ("Habilitar {0}" -f $featureName) -FilePath $dismPath -ArgumentList @('/Online', '/Enable-Feature', ("/FeatureName:{0}" -f $featureName), '/All', '/NoRestart', '/English') -SuccessExitCodes @(0, 3010)
+            if (Test-SupportToolkitMissingExecutable $step) { return $exitCodes.InvalidRequest }
+            if ($step.Status -eq 'Failed') { return $exitCodes.Failure }
+            if ([int]$step.ExitCode -eq $exitCodes.RebootRequired) {
+                $rebootNeeded = $true
+                [void](Set-SupportToolkitRestartPending -Session $Session -Step $step -Message ("{0} habilitada; requiere reinicio antes de continuar con Docker." -f $featureName) -Recommendation 'Reinicie de manera controlada y vuelva a ejecutar 17-docker-setup.bat.')
+            }
+        }
+
+        $pendingAfterFeatures = Test-PendingReboot
+        if ($rebootNeeded -or $pendingAfterFeatures.Pending) {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Reinicie Windows ahora para activar la plataforma de virtualizacion y luego vuelva a ejecutar 17-docker-setup.bat.'
+            return $exitCodes.RebootRequired
+        }
+    }
+    else {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Caracteristicas de Windows' -Status Success -Message ("Todas las caracteristicas requeridas para {0} ya estan habilitadas." -f $DockerBackend))
+    }
+
+    if ($DockerBackend -eq 'WSL2') {
+        $wslExe = Join-Path $script:ToolkitSystemDirectory 'wsl.exe'
+        if (-not (Test-Path -LiteralPath $wslExe -PathType Leaf)) {
+            [void](Add-SupportToolkitStepResult -Session $Session -Name 'Configurar WSL2' -Status Failed -ExitCode $exitCodes.InvalidRequest -Message 'No se encontro wsl.exe en System32.')
+            return $exitCodes.InvalidRequest
+        }
+
+        $setDefault = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Establecer WSL 2 por defecto' -FilePath $wslExe -ArgumentList @('--set-default-version', '2') -SuccessExitCodes @(0) -StandardOutputEncoding ([Text.Encoding]::Unicode)
+        if ($setDefault.Status -eq 'Failed') {
+            $wslUpdate = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Actualizar kernel WSL2' -FilePath $wslExe -ArgumentList @('--update') -SuccessExitCodes @(0, 3010) -StandardOutputEncoding ([Text.Encoding]::Unicode)
+            if ([int]$wslUpdate.ExitCode -eq $exitCodes.RebootRequired) {
+                [void](Set-SupportToolkitRestartPending -Session $Session -Step $wslUpdate -Message 'La actualizacion de WSL2 requiere reinicio.' -Recommendation 'Reinicie y vuelva a ejecutar 17-docker-setup.bat.')
+                return $exitCodes.RebootRequired
+            }
+            if ($wslUpdate.Status -eq 'Failed') {
+                Add-SupportToolkitRecommendation -Session $Session -Message 'No se pudo inicializar/actualizar WSL2 automaticamente. Verifique conectividad o ejecute wsl --update tras reiniciar.'
+                return $exitCodes.PartialSuccess
+            }
+            $setDefaultRetry = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Reintentar WSL 2 por defecto' -FilePath $wslExe -ArgumentList @('--set-default-version', '2') -SuccessExitCodes @(0) -StandardOutputEncoding ([Text.Encoding]::Unicode)
+            if ($setDefaultRetry.Status -eq 'Failed') {
+                Add-SupportToolkitRecommendation -Session $Session -Message 'WSL2 actualizado pero requiere reinicio o revision manual antes de instalar Docker.'
+                return $exitCodes.PartialSuccess
+            }
+        }
+    }
+
+    if ($PrepareOnly) {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Instalar Docker Desktop' -Status Skipped -Message 'Omitido por -PrepareOnly: los prerrequisitos quedan listos para una instalacion futura.')
+        Add-SupportToolkitRecommendation -Session $Session -Message 'Equipo preparado para Docker. Cuando decida instalarlo, ejecute 17-docker-setup.bat (sin -PrepareOnly).'
+        return $exitCodes.Success
+    }
+
+    if ($before.Docker.IsInstalled) {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Verificar Docker existente' -Status Success -Message 'Docker Desktop / Docker CLI ya se encuentra instalado en el equipo.' -Details @{ DockerDesktopPath = $before.Docker.DockerDesktopPath; DockerCliPath = $before.Docker.DockerCliPath })
+        if ($before.Docker.DockerCliPath) {
+            [void](Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Verificar version de Docker CLI' -FilePath $before.Docker.DockerCliPath -ArgumentList @('--version') -SuccessExitCodes @(0))
+        }
+        return $exitCodes.Success
+    }
+
+    if (-not $before.WingetPath) {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Localizar Winget' -Status Failed -ExitCode $exitCodes.InvalidRequest -Message 'Winget no esta disponible en este equipo. Descargue Docker Desktop manualmente desde https://www.docker.com/products/docker-desktop/.')
+        Add-SupportToolkitRecommendation -Session $Session -Message 'Instale App Installer (winget) desde Microsoft Store o descargue el instalador oficial de Docker Desktop.'
+        return $exitCodes.InvalidRequest
+    }
+
+    $installRisk = 'Se instalara Docker Desktop (Docker.DockerDesktop) via Winget. Requiere ~2-3 GB iniciales, puede requerir reinicio/cierre de sesion y aplica terminos de licencia comercial de Docker en empresas grandes.'
+    if (-not (Confirm-SupportToolkitAction -Session $Session -Prompt '¿Instalar Docker Desktop ahora mediante Winget?' -Risk $installRisk -Force:$Force -NonInteractive:$NonInteractive)) {
+        [void](Add-SupportToolkitStepResult -Session $Session -Name 'Instalar Docker Desktop' -Status Cancelled -ExitCode $exitCodes.Cancelled -Message 'Prerrequisitos listos; instalacion de Docker Desktop diferida por el operador.')
+        return $exitCodes.Cancelled
+    }
+
+    $wingetStep = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Instalar Docker Desktop via Winget' -FilePath $before.WingetPath -ArgumentList @('install', '-e', '--id', 'Docker.DockerDesktop', '--accept-package-agreements', '--accept-source-agreements') -SuccessExitCodes @(0, 3010)
+    if (Test-SupportToolkitMissingExecutable $wingetStep) { return $exitCodes.InvalidRequest }
+    if ([int]$wingetStep.ExitCode -eq $exitCodes.RebootRequired) {
+        [void](Set-SupportToolkitRestartPending -Session $Session -Step $wingetStep -Message 'La instalacion de Docker Desktop requiere reiniciar para finalizar.' -Recommendation 'Reinicie el equipo, abra Docker Desktop para aceptar terminos y verifique docker --version.')
+        return $exitCodes.RebootRequired
+    }
+    if ($wingetStep.Status -eq 'Failed') {
+        Add-SupportToolkitRecommendation -Session $Session -Message 'Winget no pudo completar la instalacion de Docker Desktop. Revise el log de salida y la conectividad.'
+        return $exitCodes.Failure
+    }
+
+    $afterPaths = Get-SupportToolkitDockerPaths
+    if ($afterPaths.DockerCliPath) {
+        $verStep = Invoke-SupportToolkitNativeProcess -Session $Session -Name 'Verificar postcondicion Docker CLI' -FilePath $afterPaths.DockerCliPath -ArgumentList @('--version') -SuccessExitCodes @(0)
+        if ($verStep.Status -eq 'Success') {
+            Add-SupportToolkitRecommendation -Session $Session -Message 'Si su usuario no es administrador local, agreguelo al grupo docker-users y cierre sesion antes de iniciar Docker Desktop.'
+            return $exitCodes.Success
+        }
+    }
+
+    [void](Add-SupportToolkitStepResult -Session $Session -Name 'Verificar postcondicion Docker' -Status Warning -ExitCode $exitCodes.PartialSuccess -Message 'El instalador finalizo, pero Docker CLI no responde aun en esta sesion; puede requerir reinicio o abrir una nueva terminal.')
+    Add-SupportToolkitRecommendation -Session $Session -Message 'Reinicie o abra una nueva sesion y verifique con 16-docker-prereq-check.bat y docker --version.'
+    return $exitCodes.PartialSuccess
+}
+
 $session = $null
 $resultCode = $exitCodes.Failure
 try {
@@ -1315,6 +1751,8 @@ try {
         'DiskRepairScheduled' { Invoke-DiskRepairScheduledAction -Session $session }
         'RamTest' { Invoke-RamTestAction -Session $session }
         'FullSafeRepair' { Invoke-FullSafeRepairAction -Session $session }
+        'DockerCheck' { Invoke-DockerCheckAction -Session $session }
+        'DockerSetup' { Invoke-DockerSetupAction -Session $session }
         default { $exitCodes.InvalidRequest }
     }
 }
